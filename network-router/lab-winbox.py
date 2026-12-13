@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 
 BACKUP_DIR = "/root/router-config"
 DNSMASQ_CONF = "/etc/dnsmasq.d/lab-winbox.conf"
+FRR_DAEMONS_FILE = "/etc/frr/daemons"
 NFT_TABLE = "lab_winbox"
 
 
@@ -15,10 +16,11 @@ class LabWinboxApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Lab WinBox — Výukový router")
-        self.geometry("1040x700")
-        self.minsize(880, 580)
+        self.geometry("1080x740")
+        self.minsize(900, 600)
 
         self._build_layout()
+        self.refresh_all_combos()
         self.refresh_interfaces()
         self.refresh_routes()
         self.refresh_nft()
@@ -28,7 +30,6 @@ class LabWinboxApp(tk.Tk):
     # -------------------- Společné pomocné metody --------------------
 
     def run_cmd(self, args, dry_run=False, show_in_cli=True):
-        """Spustí příkaz (nebo jen ukáže) a vypíše ho do Live CLI konzole."""
         cmd_str = " ".join(args)
         if show_in_cli:
             self.log_cli(f"[{'PREVIEW' if dry_run else 'EXEC'}] {cmd_str}")
@@ -41,22 +42,27 @@ class LabWinboxApp(tk.Tk):
                 args,
                 capture_output=True,
                 text=True,
-                timeout=10,
+                timeout=15,
             )
-            if proc.stdout.strip():
-                self.log_cli(proc.stdout.strip())
-            if proc.returncode != 0 and proc.stderr.strip():
-                self.log_cli(f"ERR ({proc.returncode}): {proc.stderr.strip()}")
+            if show_in_cli:
+                if proc.stdout.strip():
+                    self.log_cli(proc.stdout.strip())
+                if proc.returncode != 0 and proc.stderr.strip():
+                    self.log_cli(f"ERR ({proc.returncode}): {proc.stderr.strip()}")
             return proc.returncode, proc.stdout, proc.stderr
         except FileNotFoundError:
             msg = f"Příkaz nenalezen: {args[0]}"
-            self.log_cli(f"ERR: {msg}")
+            if show_in_cli:
+                self.log_cli(f"ERR: {msg}")
             return 127, "", msg
         except Exception as exc:
-            self.log_cli(f"ERR: {exc}")
+            if show_in_cli:
+                self.log_cli(f"ERR: {exc}")
             return 1, "", str(exc)
 
     def log_cli(self, text):
+        if not hasattr(self, "cli_text"):
+            return
         self.cli_text.configure(state="normal")
         self.cli_text.insert("end", text + "\n")
         self.cli_text.see("end")
@@ -79,6 +85,13 @@ class LabWinboxApp(tk.Tk):
                 pass
         return names
 
+    def refresh_all_combos(self):
+        ifnames = self.get_interface_names()
+        for combo in (self.iface_combo, self.route_dev, self.wan_iface, self.dhcp_iface):
+            combo["values"] = ifnames
+            if ifnames and not combo.get():
+                combo.set(ifnames[0])
+
     # -------------------- Hlavní layout --------------------
 
     def _build_layout(self):
@@ -93,7 +106,7 @@ class LabWinboxApp(tk.Tk):
 
         ttk.Label(
             top_bar,
-            text="  |  iproute2 · nftables · FRR · dnsmasq · conntrack",
+            text="  |  IPv4/IPv6 · iproute2 · nftables · FRR · dnsmasq · conntrack",
             foreground="#555555",
         ).pack(side="left")
 
@@ -109,23 +122,6 @@ class LabWinboxApp(tk.Tk):
         self.notebook = ttk.Notebook(main_paned)
         main_paned.add(self.notebook, weight=3)
 
-        # Záložky
-        self.tab_ifaces = ttk.Frame(self.notebook, padding=8)
-        self.tab_routing = ttk.Frame(self.notebook, padding=8)
-        self.tab_nat_fw = ttk.Frame(self.notebook, padding=8)
-        self.tab_dhcp_dns = ttk.Frame(self.notebook, padding=8)
-
-        self.notebook.add(self.tab_ifaces, text="Interfaces & IP")
-        self.notebook.add(self.tab_routing, text="Routing (Static & FRR)")
-        self.notebook.add(self.tab_nat_fw, text="NAT & Firewall")
-        self.notebook.add(self.tab_dhcp_dns, text="DHCP & DNS (dnsmasq)")
-
-        self._build_interfaces_tab()
-        self._build_routing_tab()
-        self._build_nat_fw_tab()
-        self._build_dhcp_dns_tab()
-
-        # Spodní panel: Live CLI výstup
         cli_frame = ttk.LabelFrame(main_paned, text="Live CLI / Výstup příkazů", padding=6)
         main_paned.add(cli_frame, weight=1)
 
@@ -145,19 +141,35 @@ class LabWinboxApp(tk.Tk):
         )
         self.cli_text.pack(fill="both", expand=True)
 
+        self.tab_ifaces = ttk.Frame(self.notebook, padding=8)
+        self.tab_routing = ttk.Frame(self.notebook, padding=8)
+        self.tab_nat_fw = ttk.Frame(self.notebook, padding=8)
+        self.tab_dhcp_dns = ttk.Frame(self.notebook, padding=8)
+
+        self.notebook.add(self.tab_ifaces, text="Interfaces & IP")
+        self.notebook.add(self.tab_routing, text="Routing (Static & FRR)")
+        self.notebook.add(self.tab_nat_fw, text="NAT & Firewall")
+        self.notebook.add(self.tab_dhcp_dns, text="DHCP & DNS (dnsmasq)")
+
+        self._build_interfaces_tab()
+        self._build_routing_tab()
+        self._build_nat_fw_tab()
+        self._build_dhcp_dns_tab()
+
     # -------------------- 1. Interfaces & IP --------------------
 
     def _build_interfaces_tab(self):
-        ctrl = ttk.LabelFrame(self.tab_ifaces, text="Správa IP adresy a stavu rozhraní", padding=8)
+        ctrl = ttk.LabelFrame(self.tab_ifaces, text="Správa IPv4/IPv6 adresy a stavu rozhraní", padding=8)
         ctrl.pack(fill="x", pady=(0, 8))
 
         ttk.Label(ctrl, text="Rozhraní:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
         self.iface_combo = ttk.Combobox(ctrl, width=14)
         self.iface_combo.grid(row=0, column=1, padx=4, pady=4)
 
-        ttk.Label(ctrl, text="IP/CIDR (např. 192.168.10.1/24):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
-        self.ip_entry = ttk.Entry(ctrl, width=22)
+        ttk.Label(ctrl, text="IP/CIDR (IPv4 nebo IPv6):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        self.ip_entry = ttk.Entry(ctrl, width=26)
         self.ip_entry.grid(row=0, column=3, padx=4, pady=4)
+        self.ip_entry.insert(0, "10.0.0.1/24")
 
         ttk.Button(ctrl, text="+ Přidat IP", command=self.add_ip).grid(row=0, column=4, padx=4, pady=4)
         ttk.Button(ctrl, text="- Odebrat IP", command=self.del_ip).grid(row=0, column=5, padx=4, pady=4)
@@ -174,7 +186,7 @@ class LabWinboxApp(tk.Tk):
         self.iface_tree.column("iface", width=120)
         self.iface_tree.column("state", width=90)
         self.iface_tree.column("mac", width=150)
-        self.iface_tree.column("addresses", width=560)
+        self.iface_tree.column("addresses", width=600)
         self.iface_tree.pack(fill="both", expand=True)
         self.iface_tree.bind("<<TreeviewSelect>>", self._on_iface_select)
 
@@ -184,11 +196,10 @@ class LabWinboxApp(tk.Tk):
             return
         vals = self.iface_tree.item(sel[0], "values")
         self.iface_combo.set(vals[0])
-        addrs = vals[3].split(", ") if vals[3] else []
-        ipv4 = [a for a in addrs if "." in a]
-        if ipv4:
+        addrs = [a.strip() for a in vals[3].split(",") if a.strip()]
+        if addrs:
             self.ip_entry.delete(0, "end")
-            self.ip_entry.insert(0, ipv4[0])
+            self.ip_entry.insert(0, addrs[0])
 
     def refresh_interfaces(self):
         for row in self.iface_tree.get_children():
@@ -249,40 +260,47 @@ class LabWinboxApp(tk.Tk):
     # -------------------- 2. Routing (Static & FRR) --------------------
 
     def _build_routing_tab(self):
-        # Statické routy
         stat_frame = ttk.LabelFrame(self.tab_routing, text="Statické routování (jádro Linuxu)", padding=8)
         stat_frame.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(stat_frame, text="Cíl (CIDR / default):").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Rodina:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        self.route_family = ttk.Combobox(stat_frame, width=8, values=["IPv4", "IPv6"], state="readonly")
+        self.route_family.grid(row=0, column=1, padx=4, pady=4)
+        self.route_family.set("IPv4")
+        self.route_family.bind("<<ComboboxSelected>>", lambda _e: self.refresh_routes())
+
+        ttk.Label(stat_frame, text="Cíl (CIDR / default):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
         self.route_dst = ttk.Entry(stat_frame, width=20)
-        self.route_dst.grid(row=0, column=1, padx=4, pady=4)
+        self.route_dst.grid(row=0, column=3, padx=4, pady=4)
         self.route_dst.insert(0, "10.20.0.0/24")
 
-        ttk.Label(stat_frame, text="Next-hop (GW):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Next-hop (GW):").grid(row=0, column=4, padx=4, pady=4, sticky="w")
         self.route_gw = ttk.Entry(stat_frame, width=18)
-        self.route_gw.grid(row=0, column=3, padx=4, pady=4)
+        self.route_gw.grid(row=0, column=5, padx=4, pady=4)
 
-        ttk.Label(stat_frame, text="Rozhraní (vol.):").grid(row=0, column=4, padx=4, pady=4, sticky="w")
-        self.route_dev = ttk.Combobox(stat_frame, width=12, values=self.get_interface_names())
-        self.route_dev.grid(row=0, column=5, padx=4, pady=4)
+        ttk.Label(stat_frame, text="Rozhraní (vol.):").grid(row=0, column=6, padx=4, pady=4, sticky="w")
+        self.route_dev = ttk.Combobox(stat_frame, width=10)
+        self.route_dev.grid(row=0, column=7, padx=4, pady=4)
 
-        ttk.Button(stat_frame, text="+ Přidat routu", command=self.add_route).grid(row=0, column=6, padx=4, pady=4)
-        ttk.Button(stat_frame, text="- Smazat routu", command=self.del_route).grid(row=0, column=7, padx=4, pady=4)
-        ttk.Button(stat_frame, text="Obnovit", command=self.refresh_routes).grid(row=0, column=8, padx=4, pady=4)
+        btn_row = ttk.Frame(stat_frame)
+        btn_row.grid(row=1, column=0, columnspan=8, sticky="w", pady=(4, 0))
+        ttk.Button(btn_row, text="+ Přidat routu", command=self.add_route).pack(side="left", padx=2)
+        ttk.Button(btn_row, text="- Smazat routu", command=self.del_route).pack(side="left", padx=2)
+        ttk.Button(btn_row, text="Obnovit tabulku", command=self.refresh_routes).pack(side="left", padx=2)
 
         cols = ("dst", "gw", "dev", "protocol")
-        self.route_tree = ttk.Treeview(self.tab_routing, columns=cols, show="headings", height=8)
+        self.route_tree = ttk.Treeview(self.tab_routing, columns=cols, show="headings", height=7)
         self.route_tree.heading("dst", text="Cílová síť")
         self.route_tree.heading("gw", text="Gateway")
         self.route_tree.heading("dev", text="Rozhraní")
         self.route_tree.heading("protocol", text="Zdroj / Protokol")
-        self.route_tree.column("dst", width=220)
-        self.route_tree.column("gw", width=180)
-        self.route_tree.column("dev", width=120)
+        self.route_tree.column("dst", width=240)
+        self.route_tree.column("gw", width=200)
+        self.route_tree.column("dev", width=110)
         self.route_tree.column("protocol", width=180)
         self.route_tree.pack(fill="both", expand=True, pady=(0, 8))
+        self.route_tree.bind("<<TreeviewSelect>>", self._on_route_select)
 
-        # FRR (dynamické routování)
         frr_frame = ttk.LabelFrame(self.tab_routing, text="Dynamické routování — FRR (vtysh)", padding=8)
         frr_frame.pack(fill="x")
 
@@ -292,34 +310,84 @@ class LabWinboxApp(tk.Tk):
         self.frr_cmd_entry.insert(0, "show ip ospf neighbor")
 
         ttk.Button(frr_frame, text="Spustit vtysh", command=self.run_frr_cmd).grid(row=0, column=2, padx=4, pady=4)
+        ttk.Button(frr_frame, text="Spustit / povolit FRR démony", command=self.start_frr_daemons).grid(
+            row=0, column=3, padx=4, pady=4
+        )
 
-        # Rychlé šablony pro výuku OSPF
         tmpl_frame = ttk.Frame(frr_frame)
-        tmpl_frame.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        tmpl_frame.grid(row=1, column=0, columnspan=4, sticky="w", pady=(4, 0))
         ttk.Label(tmpl_frame, text="Šablony:").pack(side="left", padx=(0, 6))
         ttk.Button(
             tmpl_frame,
-            text="OSPF na 192.168.1.0/24 (area 0)",
+            text="OSPF (10.0.0.0/24, area 0)",
             command=lambda: self._set_frr_template(
-                "configure terminal\nrouter ospf\n network 192.168.1.0/24 area 0\nend\nshow ip ospf interface brief"
+                "configure terminal\nrouter ospf\n network 10.0.0.0/24 area 0\nend\nshow ip ospf interface brief"
             ),
         ).pack(side="left", padx=2)
         ttk.Button(
             tmpl_frame,
-            text="Show IP Route (FRR)",
-            command=lambda: self._set_frr_template("show ip route"),
+            text="RIP v2 (10.0.0.0/24)",
+            command=lambda: self._set_frr_template(
+                "configure terminal\nrouter rip\n version 2\n network 10.0.0.0/24\nend\nshow ip rip status"
+            ),
         ).pack(side="left", padx=2)
+        ttk.Button(
+            tmpl_frame,
+            text="RIPng (IPv6)",
+            command=lambda: self._set_frr_template(
+                "configure terminal\nrouter ripng\n network fd00:10::/64\nend\nshow ipv6 ripng"
+            ),
+        ).pack(side="left", padx=2)
+        ttk.Button(
+            tmpl_frame,
+            text="Show IP / IPv6 Route",
+            command=lambda: self._set_frr_template(
+                "show ip route\nshow ipv6 route" if self.route_family.get() == "IPv6" else "show ip route"
+            ),
+        ).pack(side="left", padx=2)
+
+    def _on_route_select(self, _event):
+        sel = self.route_tree.selection()
+        if not sel:
+            return
+        dst, gw, dev, _ = self.route_tree.item(sel[0], "values")
+        if dst:
+            self.route_dst.delete(0, "end")
+            self.route_dst.insert(0, dst)
+        self.route_gw.delete(0, "end")
+        if gw and gw != "-":
+            self.route_gw.insert(0, gw)
+        if dev and dev != "-":
+            self.route_dev.set(dev)
 
     def _set_frr_template(self, text):
         self.frr_cmd_entry.delete(0, "end")
         self.frr_cmd_entry.insert(0, text.replace("\n", " ; "))
+
+    def start_frr_daemons(self):
+        if os.path.exists(FRR_DAEMONS_FILE):
+            with open(FRR_DAEMONS_FILE, "r", encoding="utf-8") as f:
+                content = f.read()
+            for daemon in ("zebra", "ospfd", "ripd", "ripngd"):
+                content = content.replace(f"{daemon}=no", f"{daemon}=yes")
+            with open(FRR_DAEMONS_FILE, "w", encoding="utf-8") as f:
+                f.write(content)
+            self.log_cli(f"[UPDATE] {FRR_DAEMONS_FILE} (zebra, ospfd, ripd, ripngd = yes)")
+
+        if os.path.exists("/usr/lib/frr/frrinit.sh"):
+            self.run_cmd(["/usr/lib/frr/frrinit.sh", "start"])
+        elif shutil.which("service"):
+            self.run_cmd(["service", "frr", "start"])
+        else:
+            self.log_cli("ERR: Nenalezen skript pro spuštění FRR.")
 
     def refresh_routes(self):
         for row in self.route_tree.get_children():
             self.route_tree.delete(row)
         self.route_dev["values"] = self.get_interface_names()
 
-        rc, out, _ = self.run_cmd(["ip", "-j", "route", "show"], show_in_cli=False)
+        flag = "-6" if self.route_family.get() == "IPv6" else "-4"
+        rc, out, _ = self.run_cmd(["ip", flag, "-j", "route", "show"], show_in_cli=False)
         if rc == 0 and out.strip():
             try:
                 for r in json.loads(out):
@@ -332,13 +400,14 @@ class LabWinboxApp(tk.Tk):
                 pass
 
     def _build_route_args(self, action):
+        flag = "-6" if self.route_family.get() == "IPv6" else "-4"
         dst = self.route_dst.get().strip()
         gw = self.route_gw.get().strip()
         dev = self.route_dev.get().strip()
-        args = ["ip", "route", action, dst]
-        if gw:
+        args = ["ip", flag, "route", action, dst]
+        if gw and gw != "-":
             args.extend(["via", gw])
-        if dev:
+        if dev and dev != "-":
             args.extend(["dev", dev])
         return args
 
@@ -371,7 +440,7 @@ class LabWinboxApp(tk.Tk):
     # -------------------- 3. NAT & Firewall (nftables + conntrack) --------------------
 
     def _build_nat_fw_tab(self):
-        top = ttk.LabelFrame(self.tab_nat_fw, text="Rychlá pravidla NAT a Firewallu (nftables)", padding=8)
+        top = ttk.LabelFrame(self.tab_nat_fw, text="Rychlá pravidla NAT (IPv4) a Firewallu (IPv4/IPv6 nftables)", padding=8)
         top.pack(fill="x", pady=(0, 8))
 
         ttk.Button(
@@ -381,7 +450,7 @@ class LabWinboxApp(tk.Tk):
         ).grid(row=0, column=0, padx=4, pady=4)
 
         ttk.Label(top, text="WAN rozhraní:").grid(row=0, column=1, padx=4, pady=4)
-        self.wan_iface = ttk.Combobox(top, width=10, values=self.get_interface_names())
+        self.wan_iface = ttk.Combobox(top, width=10)
         self.wan_iface.grid(row=0, column=2, padx=4, pady=4)
         ttk.Button(top, text="+ Masquerade (SNAT)", command=self.add_masquerade).grid(row=0, column=3, padx=4, pady=4)
 
@@ -393,12 +462,12 @@ class LabWinboxApp(tk.Tk):
         ttk.Label(top, text="Cíl (IP:PORT):").grid(row=1, column=2, padx=4, pady=4, sticky="w")
         self.dnat_target = ttk.Entry(top, width=20)
         self.dnat_target.grid(row=1, column=3, padx=4, pady=4)
-        self.dnat_target.insert(0, "192.168.10.10:80")
+        self.dnat_target.insert(0, "10.0.0.10:80")
 
         ttk.Button(top, text="+ Port Forward (DNAT)", command=self.add_port_forward).grid(row=1, column=4, padx=4, pady=4)
 
-        ttk.Label(top, text="DROP zdroj IP:").grid(row=2, column=0, padx=4, pady=4, sticky="w")
-        self.drop_ip_entry = ttk.Entry(top, width=18)
+        ttk.Label(top, text="DROP zdroj IP (v4/v6):").grid(row=2, column=0, padx=4, pady=4, sticky="w")
+        self.drop_ip_entry = ttk.Entry(top, width=22)
         self.drop_ip_entry.grid(row=2, column=1, columnspan=2, padx=4, pady=4, sticky="w")
         ttk.Button(top, text="+ Drop IP (input/forward)", command=self.add_drop_ip).grid(row=2, column=3, padx=4, pady=4)
         ttk.Button(top, text="Obnovit ruleset & conntrack", command=self._refresh_fw_all).grid(row=2, column=4, padx=4, pady=4)
@@ -461,11 +530,12 @@ class LabWinboxApp(tk.Tk):
     def add_drop_ip(self):
         src = self.drop_ip_entry.get().strip()
         if not src:
-            messagebox.showwarning("Chybí IP", "Zadejte zdrojovou IP adresu.")
+            messagebox.showwarning("Chybí IP", "Zadejte zdrojovou IPv4 nebo IPv6 adresu.")
             return
         self.ensure_nft_table()
-        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "input", "ip", "saddr", src, "drop"])
-        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "forward", "ip", "saddr", src, "drop"])
+        proto = "ip6" if ":" in src else "ip"
+        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "input", proto, "saddr", src, "drop"])
+        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "forward", proto, "saddr", src, "drop"])
         self.refresh_nft()
 
     def refresh_nft(self):
@@ -488,37 +558,45 @@ class LabWinboxApp(tk.Tk):
         form.pack(fill="x", pady=(0, 8))
 
         ttk.Label(form, text="Rozhraní:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
-        self.dhcp_iface = ttk.Combobox(form, width=12, values=self.get_interface_names())
+        self.dhcp_iface = ttk.Combobox(form, width=10)
         self.dhcp_iface.grid(row=0, column=1, padx=4, pady=4)
 
-        ttk.Label(form, text="Rozsah od:").grid(row=0, column=2, padx=4, pady=4, sticky="w")
-        self.dhcp_start = ttk.Entry(form, width=16)
+        ttk.Label(form, text="DHCP od:").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        self.dhcp_start = ttk.Entry(form, width=15)
         self.dhcp_start.grid(row=0, column=3, padx=4, pady=4)
-        self.dhcp_start.insert(0, "192.168.10.100")
+        self.dhcp_start.insert(0, "10.0.0.100")
 
-        ttk.Label(form, text="Rozsah do:").grid(row=0, column=4, padx=4, pady=4, sticky="w")
-        self.dhcp_end = ttk.Entry(form, width=16)
+        ttk.Label(form, text="DHCP do:").grid(row=0, column=4, padx=4, pady=4, sticky="w")
+        self.dhcp_end = ttk.Entry(form, width=15)
         self.dhcp_end.grid(row=0, column=5, padx=4, pady=4)
-        self.dhcp_end.insert(0, "192.168.10.200")
+        self.dhcp_end.insert(0, "10.0.0.200")
 
         ttk.Label(form, text="Lease:").grid(row=0, column=6, padx=4, pady=4, sticky="w")
         self.dhcp_lease = ttk.Entry(form, width=8)
         self.dhcp_lease.grid(row=0, column=7, padx=4, pady=4)
         self.dhcp_lease.insert(0, "12h")
 
-        ttk.Label(form, text="DNS server (upstream):").grid(row=1, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(form, text="Upstream DNS:").grid(row=1, column=0, padx=4, pady=4, sticky="w")
         self.dns_upstream = ttk.Entry(form, width=18)
         self.dns_upstream.grid(row=1, column=1, columnspan=2, padx=4, pady=4, sticky="w")
         self.dns_upstream.insert(0, "1.1.1.1")
 
-        ttk.Label(form, text="Lokální A záznam (host=ip):").grid(row=1, column=3, padx=4, pady=4, sticky="w")
-        self.dns_local_rec = ttk.Entry(form, width=24)
-        self.dns_local_rec.grid(row=1, column=4, columnspan=2, padx=4, pady=4, sticky="w")
-        self.dns_local_rec.insert(0, "router.lab=192.168.10.1")
+        ttk.Label(form, text="DHCP DNS IP (vol.):").grid(row=1, column=3, padx=4, pady=4, sticky="w")
+        self.dhcp_dns_opt = ttk.Entry(form, width=15)
+        self.dhcp_dns_opt.grid(row=1, column=4, padx=4, pady=4)
+        self.dhcp_dns_opt.insert(0, "")
 
         ttk.Button(form, text="Generovat & aplikovat dnsmasq", command=self.apply_dnsmasq).grid(
-            row=1, column=6, columnspan=2, padx=4, pady=4
+            row=1, column=5, columnspan=3, padx=4, pady=4
         )
+
+        # Lokální záznam na routeru NEBO přesměrování domény na externí DNS server
+        ttk.Label(form, text="Lokální DNS (host=ip nebo domena@dns_ip):").grid(
+            row=2, column=0, columnspan=3, padx=4, pady=4, sticky="w"
+        )
+        self.dns_local_rec = ttk.Entry(form, width=36)
+        self.dns_local_rec.grid(row=2, column=3, columnspan=3, padx=4, pady=4, sticky="w")
+        self.dns_local_rec.insert(0, "router.lab=10.0.0.1")
 
         prev_frame = ttk.LabelFrame(self.tab_dhcp_dns, text=f"Náhled {DNSMASQ_CONF}", padding=6)
         prev_frame.pack(fill="both", expand=True)
@@ -531,6 +609,7 @@ class LabWinboxApp(tk.Tk):
         end = self.dhcp_end.get().strip()
         lease = self.dhcp_lease.get().strip() or "12h"
         upstream = self.dns_upstream.get().strip()
+        dhcp_dns = self.dhcp_dns_opt.get().strip()
         local_rec = self.dns_local_rec.get().strip()
 
         lines = [
@@ -542,12 +621,22 @@ class LabWinboxApp(tk.Tk):
         ]
         if start and end:
             lines.append(f"dhcp-range={start},{end},{lease}")
+        if dhcp_dns:
+            lines.append(f"dhcp-option=option:dns-server,{dhcp_dns}")
         if upstream:
             lines.append("no-resolv")
             lines.append(f"server={upstream}")
-        if local_rec and "=" in local_rec:
-            host, ip = local_rec.split("=", 1)
-            lines.append(f"address=/{host.strip()}/{ip.strip()}")
+
+        if local_rec:
+            if "@" in local_rec:
+                # Doména řešená jiným (lokálním/interním) DNS serverem mimo router
+                domain, dns_srv = local_rec.split("@", 1)
+                lines.append(f"server=/{domain.strip()}/{dns_srv.strip()}")
+            elif "=" in local_rec:
+                # Přímý lokální záznam na routeru (IPv4 -> A, IPv6 -> AAAA)
+                host, ip = local_rec.split("=", 1)
+                lines.append(f"address=/{host.strip()}/{ip.strip()}")
+
         return "\n".join(lines) + "\n"
 
     def load_dnsmasq_preview(self):
@@ -586,11 +675,24 @@ class LabWinboxApp(tk.Tk):
             shutil.copy2(DNSMASQ_CONF, os.path.join(BACKUP_DIR, "dnsmasq.conf"))
 
         if shutil.which("vtysh"):
-            self.run_cmd(["vtysh", "-c", "write file /root/router-config/frr.conf"])
+            rc_frr, out_frr, _ = self.run_cmd(["vtysh", "-c", "show running-config"])
+            if rc_frr == 0 and out_frr.strip():
+                frr_path = os.path.join(BACKUP_DIR, "frr.conf")
+                with open(frr_path, "w", encoding="utf-8") as f:
+                    f.write(out_frr)
+                self.log_cli(f"[WRITE] {frr_path}")
 
         messagebox.showinfo("Uloženo", f"Konfigurace uložena do {BACKUP_DIR}")
 
 
 if __name__ == "__main__":
-    app = LabWinboxApp()
+    if not os.environ.get("DISPLAY"):
+        os.environ["DISPLAY"] = ":0"
+    try:
+        app = LabWinboxApp()
+    except tk.TclError as exc:
+        raise SystemExit(
+            f"Nelze otevřít GUI (DISPLAY={os.environ.get('DISPLAY')}): {exc}\n"
+            "Spusťte aplikaci v grafickém/VNC sezení nebo z JWM menu."
+        ) from exc
     app.mainloop()
