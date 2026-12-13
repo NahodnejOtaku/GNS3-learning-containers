@@ -1,0 +1,6 @@
+#!/bin/sh
+
+ip addr flush dev eth0
+dhclient -r eth0 >/dev/null 2>&1
+
+echo "Network configuration cleared"

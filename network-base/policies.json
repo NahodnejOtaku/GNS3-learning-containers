@@ -1,0 +1,12 @@
+{
+  "policies": {
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "Homepage": {
+      "URL": "about:blank",
+      "StartPage": "homepage"
+    },
+    "DisableFirefoxStudies": true,
+    "DisableTelemetry": true
+  }
+}

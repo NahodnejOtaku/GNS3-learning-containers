@@ -1,0 +1,43 @@
+#!/bin/sh
+
+case "$1" in
+
+firewall)
+
+    case "$2" in
+
+    enable)
+        nft -f /opt/lab/default-rules.nft
+        echo "Firewall enabled"
+        ;;
+
+    disable)
+        nft flush ruleset
+        echo "Firewall disabled"
+        ;;
+
+    reset)
+        nft flush ruleset
+        nft -f /opt/lab/default-rules.nft
+        echo "Firewall reset"
+        ;;
+
+    status)
+        nft list ruleset
+        ;;
+
+    *)
+        echo "Usage:"
+        echo "lab firewall enable"
+        echo "lab firewall disable"
+        echo "lab firewall reset"
+        echo "lab firewall status"
+        ;;
+    esac
+    ;;
+
+*)
+    echo "Usage:"
+    echo "lab firewall ..."
+    ;;
+esac

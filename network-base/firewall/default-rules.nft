@@ -1,0 +1,34 @@
+flush ruleset
+
+table inet filter {
+
+    chain input {
+        type filter hook input priority 0;
+        policy drop;
+
+        iif lo accept
+
+        ct state established,related accept
+
+        ip protocol icmp accept
+        ip6 nexthdr ipv6-icmp accept
+
+        tcp dport 22 accept
+
+        tcp dport 5900-5999 accept
+
+        udp sport 67 udp dport 68 accept
+        udp sport 53 accept
+        tcp sport 53 accept
+    }
+
+    chain forward {
+        type filter hook forward priority 0;
+        policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0;
+        policy accept;
+    }
+}
