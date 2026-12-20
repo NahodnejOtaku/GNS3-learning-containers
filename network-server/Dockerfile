@@ -13,4 +13,5 @@ RUN apt-get update \
         samba \
         nfs-kernel-server \
         easy-rsa \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*

@@ -11,7 +11,8 @@ RUN apt-get update \
         easy-rsa \
         dnsmasq \
         conntrack \
-    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
     && printf "net.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n" > /etc/sysctl.d/99-lab-router.conf
 
 COPY lab-winbox.py /usr/local/bin/lab-winbox

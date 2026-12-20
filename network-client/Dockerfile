@@ -2,5 +2,9 @@ FROM vyukovy-base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        firefox-esr \
         filezilla \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+COPY policies.json /usr/lib/firefox-esr/distribution/policies.json

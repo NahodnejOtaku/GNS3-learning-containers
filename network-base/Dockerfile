@@ -1,11 +1,20 @@
-FROM ghcr.io/gns3/webterm:latest
+FROM ghcr.io/gns3/webterm:latest AS webterm
+
+RUN apt-get update \
+    && apt-get purge -y firefox-esr \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+# Flatten the cleaned webterm filesystem so its original Firefox layer is not inherited.
+FROM scratch
+COPY --from=webterm / /
+
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+VOLUME ["/root"]
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN rm -f /etc/apt/apt.conf.d/docker-clean \
-    && apt-get update \
+RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        firefox-esr \
         wireshark \
         unzip \
         xfe \
@@ -40,8 +49,10 @@ RUN rm -f /etc/apt/apt.conf.d/docker-clean \
         vim \
         less \
         procps \
-    && pip3 install --break-system-packages requests \
-    && rm -rf /var/lib/apt/lists/*
+    && pip3 install --break-system-packages --no-cache-dir requests \
+    && apt-get autoremove -y --purge \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /root/.cache/pip
 
 COPY network-settings.py /usr/local/bin/network-settings
 RUN chmod 755 /usr/local/bin/network-settings
@@ -56,7 +67,6 @@ COPY firewall/default-rules.nft /opt/lab/default-rules.nft
 
 COPY wallpaper.png /usr/share/backgrounds/netacad.png
 COPY system.jwmrc.1.12 /opt/lab/system.jwmrc.tmpl
-COPY policies.json /usr/lib/firefox-esr/distribution/policies.json
 
 COPY init-clean-firefox.sh /etc/init.sh
 RUN chmod 755 /etc/init.sh

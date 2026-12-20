@@ -5,7 +5,7 @@
     <RootMenu onroot="12">
         <Program icon="network-wired" label="Nastavení sítě">/usr/local/bin/network-settings</Program>
         <!-- ROUTER_MENU_ITEMS -->
-        <Program icon="firefox" label="Firefox">firefox</Program>
+        <!-- FIREFOX_MENU_ITEM -->
         <Program icon="utilities-terminal" label="Terminal">x-terminal-emulator</Program>
         <Program icon="system-file-manager" label="Soubory">xfe</Program>
         <Program icon="accessories-text-editor" label="Text Editor">xfwrite</Program>

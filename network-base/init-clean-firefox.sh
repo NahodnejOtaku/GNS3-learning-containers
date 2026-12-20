@@ -5,7 +5,7 @@
 cd
 export SHELL=/bin/bash
 
-# Vyčištění cache Firefoxu
+# Vyčištění cache Firefoxu v trvalém /root svazku
 rm -rf /root/.cache/mozilla/firefox
 
 # Obnovení síťové konfigurace
@@ -36,14 +36,21 @@ if [ -f "$JWM_TMPL" ]; then
         ROUTER_XML=''
     fi
 
-    python3 - "$JWM_TMPL" "$JWM_OUT" "$ROUTER_XML" <<'PY'
+    if command -v firefox-esr >/dev/null 2>&1; then
+        FIREFOX_XML='        <Program icon="firefox" label="Firefox">firefox</Program>'
+    else
+        FIREFOX_XML=''
+    fi
+
+    python3 - "$JWM_TMPL" "$JWM_OUT" "$ROUTER_XML" "$FIREFOX_XML" <<'PY'
 import sys
 
-tmpl_path, out_path, router_xml = sys.argv[1], sys.argv[2], sys.argv[3]
+tmpl_path, out_path, router_xml, firefox_xml = sys.argv[1:5]
 with open(tmpl_path, "r", encoding="utf-8") as f:
     content = f.read()
 
 content = content.replace("<!-- ROUTER_MENU_ITEMS -->", router_xml)
+content = content.replace("<!-- FIREFOX_MENU_ITEM -->", firefox_xml)
 
 with open(out_path, "w", encoding="utf-8") as f:
     f.write(content)
