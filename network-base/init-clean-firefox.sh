@@ -8,11 +8,6 @@ export SHELL=/bin/bash
 # Vyčištění cache Firefoxu v trvalém /root svazku
 rm -rf /root/.cache/mozilla/firefox
 
-# Obnovení síťové konfigurace
-if [ -x /usr/local/bin/network-settings ]; then
-    /usr/local/bin/network-settings --restore || true
-fi
-
 # Výchozí firewall vypnutý
 if command -v nft >/dev/null 2>&1; then
     nft flush ruleset >/dev/null 2>&1 || true
@@ -25,15 +20,27 @@ if [ -f /etc/lab-router ]; then
     sysctl -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1 || true
 fi
 
+# Obnovení síťové konfigurace (až po nastavení forwardingu routeru kvůli IPv6 RA)
+if [ -x /usr/local/bin/network-settings ]; then
+    /usr/local/bin/network-settings --restore || true
+fi
+
 # Generování JWM menu (položky routeru pouze pokud existuje /etc/lab-router)
 JWM_TMPL="/opt/lab/system.jwmrc.tmpl"
 JWM_OUT="/etc/jwm/system.jwmrc"
 
 if [ -f "$JWM_TMPL" ]; then
     if [ -f /etc/lab-router ]; then
-        ROUTER_XML='        <Program icon="preferences-system-network" label="Lab WinBox">/usr/local/bin/lab-winbox</Program>'
+        ROUTER_XML='        <Program icon="preferences-system-network" label="Router Settings">/usr/local/bin/router-settings</Program>'
+        NETWORK_SETTINGS_XML=''
+        DESKTOP_TOOLS_XML=''
+        BACKGROUND_XML='        <Background type="solid">#20242a</Background>'
     else
         ROUTER_XML=''
+        NETWORK_SETTINGS_XML='        <Program icon="network-wired" label="Nastavení sítě">/usr/local/bin/network-settings</Program>'
+        DESKTOP_TOOLS_XML='        <Program icon="system-file-manager" label="Soubory">xfe</Program>
+        <Program icon="accessories-text-editor" label="Text Editor">xfwrite</Program>'
+        BACKGROUND_XML='        <Background type="image">/usr/share/backgrounds/netacad.png</Background>'
     fi
 
     if command -v firefox-esr >/dev/null 2>&1; then
@@ -42,19 +49,39 @@ if [ -f "$JWM_TMPL" ]; then
         FIREFOX_XML=''
     fi
 
-    python3 - "$JWM_TMPL" "$JWM_OUT" "$ROUTER_XML" "$FIREFOX_XML" <<'PY'
+    if [ -f /etc/lab-router ]; then
+        FIREFOX_XML=''
+    fi
+
+    python3 - "$JWM_TMPL" "$JWM_OUT" "$ROUTER_XML" "$FIREFOX_XML" \
+        "$NETWORK_SETTINGS_XML" "$DESKTOP_TOOLS_XML" "$BACKGROUND_XML" <<'PY'
 import sys
 
-tmpl_path, out_path, router_xml, firefox_xml = sys.argv[1:5]
+(
+    tmpl_path,
+    out_path,
+    router_xml,
+    firefox_xml,
+    network_settings_xml,
+    desktop_tools_xml,
+    background_xml,
+) = sys.argv[1:8]
 with open(tmpl_path, "r", encoding="utf-8") as f:
     content = f.read()
 
 content = content.replace("<!-- ROUTER_MENU_ITEMS -->", router_xml)
 content = content.replace("<!-- FIREFOX_MENU_ITEM -->", firefox_xml)
+content = content.replace("<!-- NETWORK_SETTINGS_MENU_ITEM -->", network_settings_xml)
+content = content.replace("<!-- DESKTOP_TOOLS_MENU_ITEMS -->", desktop_tools_xml)
+content = content.replace("<!-- DESKTOP_BACKGROUND -->", background_xml)
 
 with open(out_path, "w", encoding="utf-8") as f:
     f.write(content)
 PY
+fi
+
+if [ -f /etc/lab-router ] && [ -x /usr/local/bin/router-settings ]; then
+    (sleep 2; /usr/local/bin/router-settings) &
 fi
 
 # Aliasy

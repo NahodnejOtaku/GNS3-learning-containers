@@ -154,8 +154,12 @@ def sysctl(dev, key, value):
 
 
 def ipv6_autoconf(dev, enabled):
-    # Do not change forwarding. For a student PC forwarding=0, accept_ra=1 suffices.
-    sysctl(dev, 'accept_ra', 1 if enabled else 0)
+    try:
+        with open('/proc/sys/net/ipv6/conf/all/forwarding', encoding='ascii') as f:
+            forwarding = f.read().strip() != '0'
+    except OSError:
+        forwarding = False
+    sysctl(dev, 'accept_ra', (2 if forwarding else 1) if enabled else 0)
     sysctl(dev, 'autoconf', 1 if enabled else 0)
 
 
@@ -344,7 +348,12 @@ def apply6_params(dev, selected, raw_ip6, raw_prefix6, raw_gw6, raw_dns6, dhcp_t
     clear_static_ipv6_default(dev)
     clear_global_ipv6(dev)
     # RA is needed for IPv6 default gateway even when DHCPv6 supplies address.
-    sysctl(dev, 'accept_ra', 1)
+    try:
+        with open('/proc/sys/net/ipv6/conf/all/forwarding', encoding='ascii') as f:
+            forwarding = f.read().strip() != '0'
+    except OSError:
+        forwarding = False
+    sysctl(dev, 'accept_ra', 2 if forwarding else 1)
     sysctl(dev, 'autoconf', 0)
     run('ip', 'link', 'set', dev, 'up')
     solicit_ipv6_router(dev)
