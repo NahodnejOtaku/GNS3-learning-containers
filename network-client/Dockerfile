@@ -1,4 +1,4 @@
-FROM vyukovy-base
+FROM network-base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

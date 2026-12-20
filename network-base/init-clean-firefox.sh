@@ -5,10 +5,10 @@
 cd
 export SHELL=/bin/bash
 
-# Vyčištění cache Firefoxu v trvalém /root svazku
+# Clear the Firefox cache from the persistent /root volume
 rm -rf /root/.cache/mozilla/firefox
 
-# Výchozí firewall vypnutý
+# Disable the firewall by default
 if command -v nft >/dev/null 2>&1; then
     nft flush ruleset >/dev/null 2>&1 || true
 fi
@@ -20,12 +20,12 @@ if [ -f /etc/lab-router ]; then
     sysctl -w net.ipv6.conf.all.forwarding=1 >/dev/null 2>&1 || true
 fi
 
-# Obnovení síťové konfigurace (až po nastavení forwardingu routeru kvůli IPv6 RA)
+# Restore network settings after enabling router forwarding for IPv6 RA
 if [ -x /usr/local/bin/network-settings ]; then
     /usr/local/bin/network-settings --restore || true
 fi
 
-# Generování JWM menu (položky routeru pouze pokud existuje /etc/lab-router)
+# Generate the JWM menu (show router items only if /etc/lab-router exists)
 JWM_TMPL="/opt/lab/system.jwmrc.tmpl"
 JWM_OUT="/etc/jwm/system.jwmrc"
 
@@ -37,8 +37,8 @@ if [ -f "$JWM_TMPL" ]; then
         BACKGROUND_XML='        <Background type="solid">#20242a</Background>'
     else
         ROUTER_XML=''
-        NETWORK_SETTINGS_XML='        <Program icon="network-wired" label="Nastavení sítě">/usr/local/bin/network-settings</Program>'
-        DESKTOP_TOOLS_XML='        <Program icon="system-file-manager" label="Soubory">xfe</Program>
+        NETWORK_SETTINGS_XML='        <Program icon="network-wired" label="Network Settings">/usr/local/bin/network-settings</Program>'
+        DESKTOP_TOOLS_XML='        <Program icon="system-file-manager" label="Files">xfe</Program>
         <Program icon="accessories-text-editor" label="Text Editor">xfwrite</Program>'
         BACKGROUND_XML='        <Background type="image">/usr/share/backgrounds/netacad.png</Background>'
     fi
@@ -84,7 +84,7 @@ if [ -f /etc/lab-router ] && [ -x /usr/local/bin/router-settings ]; then
     (sleep 2; /usr/local/bin/router-settings) &
 fi
 
-# Aliasy
+# Aliases
 if ! grep -q "capture-dns" /root/.bashrc 2>/dev/null; then
 cat >> /root/.bashrc <<'EOF'
 

@@ -18,7 +18,7 @@ LEASE_DIR = '/run/webterm-network'
 
 
 def solicit_ipv6_router(dev):
-    """Vyžádá Router Advertisement pomocí Scapy."""
+    """Request a Router Advertisement using Scapy."""
     from scapy.all import Ether, ICMPv6ND_RS, IPv6, sendp
 
     packet = (
@@ -77,7 +77,7 @@ def parse_dns(value, family):
     values = [x for x in re.split(r'[,;\s]+', value.strip()) if x]
     for item in values:
         if ipaddress.ip_address(item).version != family:
-            raise ValueError(f'DNS {item} není IPv{family} adresa')
+            raise ValueError(f'DNS {item} is not an IPv{family} address')
     return values
 
 
@@ -124,7 +124,7 @@ def stop_dhcp(dev, family):
             break
         time.sleep(.1)
     if dhclient_pids(dev, family):
-        raise RuntimeError(f'DHCPv{family} klient pro {dev} se nepodařilo ukončit')
+        raise RuntimeError(f'Could not stop the DHCPv{family} client for {dev}')
     suffix = '6' if family == 6 else '4'
     try:
         os.unlink(f'/run/dhclient{suffix}-{dev}.pid')
@@ -150,7 +150,9 @@ def sysctl(dev, key, value):
         with open(path, 'w', encoding='ascii') as f:
             f.write(str(value))
     except OSError as e:
-        raise RuntimeError(f'Nelze nastavit {path}={value}: {e}. Ověř oprávnění a Docker/GNS3.') from e
+        raise RuntimeError(
+            f'Could not set {path}={value}: {e}. Check permissions and Docker/GNS3.'
+        ) from e
 
 
 def ipv6_autoconf(dev, enabled):
@@ -191,7 +193,7 @@ def dhcp(dev, family, timeout=35):
 
     if p.returncode:
         raise RuntimeError(
-            (p.stderr or p.stdout or 'DHCP server neodpověděl').strip()
+            (p.stderr or p.stdout or 'The DHCP server did not respond').strip()
         )
 
 
@@ -290,7 +292,7 @@ def clear_static_ipv6_default(dev):
         if route.get('dev') != dev:
             continue
 
-        # Trasy získané pomocí RA zachováme.
+        # Preserve routes learned through RA.
         if route.get('protocol') == 'ra':
             continue
 
@@ -307,7 +309,7 @@ def apply6_params(dev, selected, raw_ip6, raw_prefix6, raw_gw6, raw_dns6, dhcp_t
     if selected == 'static':
         interface = ipaddress.IPv6Interface(f'{raw_ip6.strip()}/{raw_prefix6.strip()}')
         if interface.ip.is_link_local or interface.ip.is_multicast or interface.ip.is_unspecified:
-            raise ValueError('Statická adresa musí být platná unicast IPv6 (nikoli link-local).')
+            raise ValueError('The static address must be a valid unicast IPv6 address (not link-local).')
         router = raw_gw6.strip()
         if router:
             ipaddress.IPv6Address(router)
@@ -391,7 +393,7 @@ def persist_interface_family(dev, family, family_cfg):
 
 
 def restore_saved_configs(wait_seconds=10):
-    """Obnoví uloženou konfiguraci pro dostupná rozhraní po startu kontejneru."""
+    """Restore saved settings for available interfaces after the container starts."""
     saved = load_saved_config()
     if not saved:
         return
@@ -425,7 +427,7 @@ def restore_saved_configs(wait_seconds=10):
                     dhcp_timeout=8,
                 )
             except Exception as e:
-                print(f'Upozornění: nepodařilo se obnovit IPv4 na {dev}: {e}', file=sys.stderr)
+                print(f'Warning: could not restore IPv4 on {dev}: {e}', file=sys.stderr)
 
         cfg6 = cfg.get('ipv6')
         if isinstance(cfg6, dict) and cfg6.get('mode'):
@@ -441,7 +443,7 @@ def restore_saved_configs(wait_seconds=10):
                     dhcp_timeout=8,
                 )
             except Exception as e:
-                print(f'Upozornění: nepodařilo se obnovit IPv6 na {dev}: {e}', file=sys.stderr)
+                print(f'Warning: could not restore IPv6 on {dev}: {e}', file=sys.stderr)
 
 
 def parse_args(argv):
@@ -458,10 +460,10 @@ if ARGS.restore:
 
 
 def refresh_status6():
-    """Aktualizuje pouze přehled IPv6, nikoliv editační pole."""
+    """Update the IPv6 status only; leave the input fields unchanged."""
     dev = iface.get()
     if not dev:
-        status6.set('Žádný adaptér')
+        status6.set('No adapter selected')
         return
 
     try:
@@ -475,14 +477,14 @@ def refresh_status6():
         ]
 
         status6.set(
-            'IPv6 adresy:\n'
-            + ('\n'.join(lines) if lines else 'žádné')
-            + '\nBrána: ' + (router or 'nenastavena')
-            + '\nDHCPv6: ' + ('aktivní' if active else 'neaktivní')
+            'IPv6 addresses:\n'
+            + ('\n'.join(lines) if lines else 'none')
+            + '\nGateway: ' + (router or 'not set')
+            + '\nDHCPv6: ' + ('active' if active else 'inactive')
         )
 
     except Exception as e:
-        status6.set(f'Chyba načítání IPv6: {e}')
+        status6.set(f'Could not load IPv6 status: {e}')
 
 
 ipv6_refresh_job = None
@@ -519,7 +521,7 @@ def start_ipv6_auto_refresh():
 
     stop_ipv6_auto_refresh()
 
-    # 15 obnov po 2 sekundách = 30 sekund
+    # Refresh 15 times at 2-second intervals (30 seconds total).
     ipv6_refresh_remaining = 15
     ipv6_auto_refresh()
 
@@ -550,9 +552,9 @@ def populate_fields_from_saved_or_live(dev):
         mode4.set('dhcp' if active else 'static')
 
     status4.set(
-        f'Adresa: {a or "nenastavena"}\nMaska: {mask or "nenastavena"}\n'
-        f'Brána: {router or "nenastavena"}\nDNS: {dns or "nenastaveno"}\n'
-        f'DHCPv4: {"aktivní" if active else "neaktivní"}'
+        f'Address: {a or "not set"}\nSubnet mask: {mask or "not set"}\n'
+        f'Gateway: {router or "not set"}\nDNS: {dns or "not set"}\n'
+        f'DHCPv4: {"active" if active else "inactive"}'
     )
 
     aa = addresses(dev, 6)
@@ -584,29 +586,29 @@ def populate_fields_from_saved_or_live(dev):
 
     lines = [f"{x['local']}/{x['prefixlen']} ({x.get('scope', '?')})" for x in aa]
     status6.set(
-        'IPv6 adresy:\n' + ('\n'.join(lines) if lines else 'žádné') +
-        '\nBrána: ' + (gateway(dev, 6) or 'nenastavena') +
-        '\nDHCPv6: ' + ('aktivní' if dhclient_pids(dev, 6) else 'neaktivní')
+        'IPv6 addresses:\n' + ('\n'.join(lines) if lines else 'none') +
+        '\nGateway: ' + (gateway(dev, 6) or 'not set') +
+        '\nDHCPv6: ' + ('active' if dhclient_pids(dev, 6) else 'inactive')
     )
 
 
 def refresh():
     dev = iface.get()
     if not dev:
-        status4.set('Žádný adaptér')
-        status6.set('Žádný adaptér')
+        status4.set('No adapter selected')
+        status6.set('No adapter selected')
         return
     try:
         populate_fields_from_saved_or_live(dev)
     except Exception as e:
-        status4.set(f'Chyba načítání: {e}')
-        status6.set(f'Chyba načítání: {e}')
+        status4.set(f'Could not load status: {e}')
+        status6.set(f'Could not load status: {e}')
 
 
 def apply(family):
     dev = iface.get()
     if dev not in interfaces():
-        messagebox.showerror('Chyba', 'Neplatné síťové rozhraní')
+        messagebox.showerror('Error', 'Invalid network interface')
         return
 
     stop_ipv6_auto_refresh()
@@ -622,26 +624,26 @@ def apply(family):
         if family == 6 and selected6 in ('slaac', 'dhcp6'):
             start_ipv6_auto_refresh()
 
-        msg = f'Nastavení IPv{family} bylo provedeno a uloženo.'
+        msg = f'IPv{family} settings were applied and saved.'
 
         if family == 6 and selected6 in ('slaac', 'dhcp6'):
             msg += (
-                '\nAktuální IPv6 konfigurace se bude '
-                'automaticky obnovovat po dobu 30 sekund.'
+                '\nThe current IPv6 settings will refresh automatically '
+                'for 30 seconds.'
             )
 
-        messagebox.showinfo('Hotovo', msg)
+        messagebox.showinfo('Done', msg)
 
     except subprocess.TimeoutExpired:
         refresh()
         messagebox.showerror(
-            'Chyba',
-            'Vypršel časový limit DHCP klienta.'
+            'Error',
+            'The DHCP client timed out.'
         )
 
     except Exception as e:
         refresh()
-        messagebox.showerror('Chyba nastavení', str(e))
+        messagebox.showerror('Configuration error', str(e))
 
 
 def forget_saved_config():
@@ -650,11 +652,11 @@ def forget_saved_config():
         return
     delete_saved_interface(dev)
     refresh()
-    messagebox.showinfo('Smazáno', f'Uložená konfigurace pro {dev} byla odstraněna.')
+    messagebox.showinfo('Deleted', f'Saved settings for {dev} were deleted.')
 
 
 root = tk.Tk()
-root.title('Nastavení sítě – IPv4 / IPv6')
+root.title('Network Settings – IPv4 / IPv6')
 root.geometry('620x620')
 main = ttk.Frame(root, padding=12)
 main.pack(fill='both', expand=True)
@@ -672,7 +674,7 @@ gw6 = tk.StringVar()
 dns6 = tk.StringVar()
 status6 = tk.StringVar()
 
-ttk.Label(main, text='Síťový adaptér').pack(anchor='w')
+ttk.Label(main, text='Network interface').pack(anchor='w')
 combo = ttk.Combobox(main, textvariable=iface, values=interfaces(), state='readonly')
 combo.pack(fill='x', pady=(2, 10))
 if combo['values']:
@@ -694,13 +696,13 @@ def field(parent, label, variable):
     return entry
 
 
-ttk.Radiobutton(tab4, text='Získat adresu automaticky (DHCP)', variable=mode4, value='dhcp').pack(anchor='w')
-ttk.Radiobutton(tab4, text='Statická IPv4 adresa', variable=mode4, value='static').pack(anchor='w', pady=(2, 8))
+ttk.Radiobutton(tab4, text='Obtain an address automatically (DHCP)', variable=mode4, value='dhcp').pack(anchor='w')
+ttk.Radiobutton(tab4, text='Static IPv4 address', variable=mode4, value='static').pack(anchor='w', pady=(2, 8))
 entries4 = [
-    field(tab4, 'IP adresa', ip4),
-    field(tab4, 'Maska podsítě', mask4),
-    field(tab4, 'Výchozí brána', gw4),
-    field(tab4, 'DNS servery IPv4', dns4),
+    field(tab4, 'IP address', ip4),
+    field(tab4, 'Subnet mask', mask4),
+    field(tab4, 'Default gateway', gw4),
+    field(tab4, 'IPv4 DNS servers', dns4),
 ]
 
 
@@ -710,18 +712,18 @@ def update4(*_):
 
 
 mode4.trace_add('write', update4)
-ttk.Button(tab4, text='Použít IPv4', command=lambda: apply(4)).pack(fill='x', pady=(10, 4))
-ttk.Label(tab4, text='Aktuální konfigurace:', font=('Sans', 10, 'bold')).pack(anchor='w', pady=(10, 2))
+ttk.Button(tab4, text='Apply IPv4', command=lambda: apply(4)).pack(fill='x', pady=(10, 4))
+ttk.Label(tab4, text='Current configuration:', font=('Sans', 10, 'bold')).pack(anchor='w', pady=(10, 2))
 ttk.Label(tab4, textvariable=status4, justify='left').pack(anchor='w')
 
-ttk.Radiobutton(tab6, text='Statická IPv6 adresa', variable=mode6, value='static').pack(anchor='w')
+ttk.Radiobutton(tab6, text='Static IPv6 address', variable=mode6, value='static').pack(anchor='w')
 ttk.Radiobutton(tab6, text='SLAAC (Router Advertisement)', variable=mode6, value='slaac').pack(anchor='w')
-ttk.Radiobutton(tab6, text='DHCPv6 (brána z RA)', variable=mode6, value='dhcp6').pack(anchor='w', pady=(0, 7))
+ttk.Radiobutton(tab6, text='DHCPv6 (gateway from RA)', variable=mode6, value='dhcp6').pack(anchor='w', pady=(0, 7))
 entries6 = [
-    field(tab6, 'IPv6 adresa', ip6),
-    field(tab6, 'Prefix (např. 64)', prefix6),
-    field(tab6, 'Výchozí brána', gw6),
-    field(tab6, 'DNS servery IPv6', dns6),
+    field(tab6, 'IPv6 address', ip6),
+    field(tab6, 'Prefix (e.g. 64)', prefix6),
+    field(tab6, 'Default gateway', gw6),
+    field(tab6, 'IPv6 DNS servers', dns6),
 ]
 
 
@@ -731,14 +733,14 @@ def update6(*_):
 
 
 mode6.trace_add('write', update6)
-ttk.Button(tab6, text='Použít IPv6', command=lambda: apply(6)).pack(fill='x', pady=(10, 4))
-ttk.Label(tab6, text='Aktuální konfigurace:', font=('Sans', 10, 'bold')).pack(anchor='w', pady=(10, 2))
+ttk.Button(tab6, text='Apply IPv6', command=lambda: apply(6)).pack(fill='x', pady=(10, 4))
+ttk.Label(tab6, text='Current configuration:', font=('Sans', 10, 'bold')).pack(anchor='w', pady=(10, 2))
 ttk.Label(tab6, textvariable=status6, justify='left', wraplength=560).pack(anchor='w')
 
 btn_row = ttk.Frame(main)
 btn_row.pack(fill='x', pady=(8, 0))
-ttk.Button(btn_row, text='Obnovit aktuální konfiguraci', command=refresh).pack(side='left', fill='x', expand=True, padx=(0, 4))
-ttk.Button(btn_row, text='Smazat uložené', command=forget_saved_config).pack(side='left', padx=(4, 0))
+ttk.Button(btn_row, text='Refresh current settings', command=refresh).pack(side='left', fill='x', expand=True, padx=(0, 4))
+ttk.Button(btn_row, text='Delete saved settings', command=forget_saved_config).pack(side='left', padx=(4, 0))
 
 
 def on_interface_changed(event):
