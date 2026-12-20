@@ -65,7 +65,7 @@ RUN chmod 755 /usr/local/bin/lab-network-reset
 
 COPY firewall/default-rules.nft /opt/lab/default-rules.nft
 
-COPY wallpaper.png /usr/share/backgrounds/netacad.png
+COPY Internet_map_1024.jpeg /usr/share/backgrounds/wallpaper.jpeg
 COPY system.jwmrc.1.12 /opt/lab/system.jwmrc.tmpl
 
 COPY init-clean-firefox.sh /etc/init.sh

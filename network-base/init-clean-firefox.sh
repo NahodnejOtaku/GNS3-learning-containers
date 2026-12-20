@@ -40,7 +40,7 @@ if [ -f "$JWM_TMPL" ]; then
         NETWORK_SETTINGS_XML='        <Program icon="network-wired" label="Network Settings">/usr/local/bin/network-settings</Program>'
         DESKTOP_TOOLS_XML='        <Program icon="system-file-manager" label="Files">xfe</Program>
         <Program icon="accessories-text-editor" label="Text Editor">xfwrite</Program>'
-        BACKGROUND_XML='        <Background type="image">/usr/share/backgrounds/netacad.png</Background>'
+        BACKGROUND_XML='        <Background type="image">/usr/share/backgrounds/wallpaper.jpeg</Background>'
     fi
 
     if command -v firefox-esr >/dev/null 2>&1; then
