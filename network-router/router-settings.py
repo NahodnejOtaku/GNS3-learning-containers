@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import ipaddress
 import json
 import os
@@ -16,157 +17,6 @@ FRR_DAEMONS_FILE = "/etc/frr/daemons"
 NFT_TABLE = "router_settings"
 NETWORK_CONFIG_FILE = "/root/.config/webterm-network/config.json"
 
-UI_TRANSLATIONS = {
-    "+ Add IP": "+ Přidat IP",
-    "+ Add route": "+ Přidat routu",
-    "- Delete route": "- Smazat routu",
-    "- Remove IP": "- Odebrat IP",
-    "active": "aktivní",
-    "Active connections (conntrack -L)": "Aktivní spojení (conntrack -L)",
-    "Add DNAT rule": "Přidat DNAT pravidlo",
-    "Add DROP rule": "Přidat DROP pravidlo",
-    "Add interfaces (optional):": "Přidat rozhraní (volitelné):",
-    "Add masquerade": "Přidat masquerade",
-    "Address": "Adresa",
-    "Address family:": "Rodina:",
-    "An interface named {name} already exists.": "Rozhraní s názvem {name} již existuje.",
-    "Apply IPv4": "Použít IPv4",
-    "Apply IPv6": "Použít IPv6",
-    "Binary file — preview unavailable.": "Binární soubor — náhled není k dispozici.",
-    "Bridge already exists": "Bridge už existuje",
-    "Bridge creation failed": "Vytvoření bridge selhalo",
-    "Bridge name:": "Název bridge:",
-    "Bridge {name} created.": "Most {name} byl vytvořen.",
-    "Bridges": "Mosty",
-    "Cannot load ": "Nelze načíst ",
-    "Cannot load interfaces:": "Nelze načíst rozhraní:",
-    "Cannot load nftables ruleset.": "Nepodařilo se načíst nftables ruleset.",
-    "Cannot read ": "Nelze přečíst ",
-    "Clear console": "Vyčistit konzoli",
-    "client": "klient",
-    "Configuration load error:": "Chyba načítání konfigurace:",
-    "Configuration saved to {path}": "Konfigurace uložena do {path}",
-    "Configure interface:": "Konfigurovat rozhraní:",
-    "conntrack is unavailable or permission was denied.": "conntrack není dostupný nebo nemá oprávnění.",
-    "Could not create item": "Položku nelze vytvořit",
-    "Could not start application": "Nelze spustit aplikaci",
-    "Could not start terminal": "Nelze spustit terminál",
-    "Could not start terminal:": "Terminál nelze spustit:",
-    "Create a Linux bridge": "Vytvořit Linux bridge",
-    "Create bridge": "Vytvořit bridge",
-    "Create file": "Vytvořit soubor",
-    "Create folder": "Vytvořit složku",
-    "Current nftables ruleset": "Aktuální nftables ruleset",
-    "Destination (CIDR / default):": "Cíl (CIDR / default):",
-    "Destination IP:port:": "Cílová IP:port:",
-    "Destination NAT (DNAT)": "Cílový NAT (DNAT)",
-    "Destination network": "Cílová síť",
-    "DHCP & DNS (dnsmasq)": "DHCP a DNS (dnsmasq)",
-    "DHCP client": "DHCP klient",
-    "DHCP DNS IP (optional):": "DHCP DNS IP (vol.):",
-    "DHCP from:": "DHCP od:",
-    "DHCP server and DNS configuration (dnsmasq)": "Konfigurace DHCP serveru a DNS (dnsmasq)",
-    "DHCP to:": "DHCP do:",
-    "DHCPv6 (gateway from RA)": "DHCPv6 (brána z RA)",
-    "Done": "Hotovo",
-    "Drop source IP (IPv4/IPv6):": "Blokovat zdrojovou IP (IPv4/IPv6):",
-    "Dynamic routing — FRR (vtysh)": "Dynamické routování — FRR (vtysh)",
-    "Enter a single valid file or folder name.": "Zadejte platný název souboru nebo složky.",
-    "Enter a source IPv4 or IPv6 address.": "Zadejte zdrojovou IPv4 nebo IPv6 adresu.",
-    "Enter ports from 1 to 65535 and a destination in IP:port format (use [IPv6]:port for IPv6).": "Zadejte porty 1–65535 a cíl ve formátu IP:port (pro IPv6 použijte [IPv6]:port).",
-    "External port:": "Vnější port:",
-    "File": "Soubor",
-    "File name:": "Název souboru:",
-    "File preview": "Náhled souboru",
-    "File read error": "Chyba při čtení souboru",
-    "Files": "Soubory",
-    "Firewall rules": "Pravidla firewallu",
-    "Folder": "Složka",
-    "Folder does not exist or is inaccessible:": "Složka neexistuje nebo není přístupná:",
-    "Folder name:": "Název složky:",
-    "Folder read error": "Chyba při čtení složky",
-    "FRR command:": "FRR příkaz:",
-    "Gateway": "Brána",
-    "Generate & apply dnsmasq config": "Generovat & aplikovat dnsmasq",
-    "Go": "Přejít",
-    "inactive": "neaktivní",
-    "Initialize firewall table": "Inicializovat tabulku firewallu",
-    "Interface": "Rozhraní",
-    "Interface (optional):": "Rozhraní (vol.):",
-    "Interface:": "Rozhraní:",
-    "Interfaces & IP": "Rozhraní & IP",
-    "Invalid bridge name": "Neplatný název bridge",
-    "Invalid DNAT values": "Chybné údaje DNAT",
-    "Invalid folder": "Neplatná složka",
-    "Invalid interface data:": "Neplatná data rozhraní:",
-    "Invalid name": "Neplatný název",
-    "IP/CIDR (IPv4 or IPv6):": "IP/CIDR (IPv4 nebo IPv6):",
-    "IPv4 / IPv6 addresses": "IPv4 / IPv6 adresy",
-    "IPv4 configuration error": "Chyba nastavení IPv4",
-    "IPv4 settings for {iface} were applied and saved.": "Nastavení IPv4 pro {iface} bylo použito a uloženo.",
-    "IPv6 addresses": "IPv6 adresy",
-    "IPv6 configuration error": "Chyba nastavení IPv6",
-    "IPv6 settings for {iface} were applied and saved.": "Nastavení IPv6 pro {iface} bylo použito a uloženo.",
-    "Items": "položek",
-    "Lease:": "Doba pronájmu:",
-    "Launch Wireshark": "Spustit Wireshark",
-    "Link down": "Link DOWN",
-    "Link up": "Link UP",
-    "Live CLI / Command output": "Live CLI / Výstup příkazů",
-    "Local DNS (host=ip or domain@dns_ip):": "Lokální DNS (host=ip nebo domena@dns_ip):",
-    "Manage IPv4/IPv6 addresses and interface state": "Správa IPv4/IPv6 adresy a stavu rozhraní",
-    "Missing data": "Chybí údaje",
-    "Missing destination": "Chybí cíl",
-    "Missing interface": "Chybí rozhraní",
-    "Missing IP": "Chybí IP",
-    "Missing WAN": "Chybí WAN",
-    "Name": "Název",
-    "Network settings": "Nastavení sítě",
-    "New file": "Nový soubor",
-    "New folder": "Nová složka",
-    "Next hop (gateway):": "Next-hop (GW):",
-    "Upstream DNS:": "Nadřazený DNS server:",
-    "No active connections.": "(žádná aktivní spojení)",
-    "No unattached interfaces available.": "Nejsou dostupná nepřipojená rozhraní.",
-    "none": "žádné",
-    "not configured": "nenastavena",
-    "Obtain address automatically (DHCP client)": "Získat adresu automaticky (DHCP client)",
-    "Preview truncated to 1 MiB.": "Náhled zkrácen na 1 MiB.",
-    "Protocol:": "Protokol:",
-    "Refresh": "Obnovit",
-    "Refresh interfaces": "Obnovit rozhraní",
-    "Refresh table": "Obnovit tabulku",
-    "Restart terminal": "Restartovat terminál",
-    "ROUTER SETTINGS": "NASTAVENÍ ROUTERU",
-    "Routing (Static & FRR)": "Směrování (statické a FRR)",
-    "Run vtysh": "Spustit vtysh",
-    "Save configuration (/root/router-config)": "Uložit konfiguraci (/root/router-config)",
-    "Saved": "Uloženo",
-    "Select a network interface.": "Vyberte síťové rozhraní.",
-    "Select zero or more unattached interfaces.": "Vyberte nepřipojená rozhraní (volitelné).",
-    "Show IP / IPv6 route": "Show IP / IPv6 Route",
-    "Size": "Velikost",
-    "Source / Protocol": "Zdroj / Protokol",
-    "Source NAT (SNAT)": "Zdrojový NAT (SNAT)",
-    "Start / enable FRR daemons": "Spustit / povolit FRR démony",
-    "State": "Stav",
-    "Static IPv4 address": "Statická IPv4 adresa",
-    "Static IPv6 address": "Statická IPv6 adresa",
-    "Static routing (Linux kernel)": "Statické routování (jádro Linuxu)",
-    "Templates:": "Šablony:",
-    "Terminal": "Terminál",
-    "The terminal exited. Restart it with the button.": "Terminál byl ukončen. Spusťte jej znovu tlačítkem.",
-    "The terminal is embedded in this tab.": "Terminál je vložený do této záložky.",
-    "The terminal starts when its tab is opened.": "Terminál se spustí při otevření záložky.",
-    "Type": "Typ",
-    "Up": "Nahoru",
-    "Use 1–15 letters, digits, dots, underscores or hyphens.": "Použijte 1–15 písmen, číslic, teček, podtržítek nebo pomlček.",
-    "WAN interface:": "WAN rozhraní:",
-    "Wireshark opens in a separate window.": "Wireshark se otevře v samostatném okně.",
-}
-UI_TRANSLATIONS_EN = {czech: english for english, czech in UI_TRANSLATIONS.items()}
-
-
 class RouterSettingsApp(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -178,17 +28,15 @@ class RouterSettingsApp(tk.Tk):
         self.bind("<Escape>", lambda _event: self.attributes("-fullscreen", False))
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        self.language_code = "cs"
         self.terminal_process = None
         self._build_layout()
         self.refresh_all_combos()
         self.refresh_interfaces()
         self.refresh_routes()
-        self.refresh_nft()
-        self.refresh_conntrack()
+        self._refresh_fw_all()
         self.load_dnsmasq_preview()
 
-    # -------------------- Společné pomocné metody --------------------
+    # -------------------- Shared helpers --------------------
 
     def run_cmd(self, args, dry_run=False, show_in_cli=True, timeout=15):
         cmd_str = " ".join(args)
@@ -212,7 +60,7 @@ class RouterSettingsApp(tk.Tk):
                     self.log_cli(f"ERR ({proc.returncode}): {proc.stderr.strip()}")
             return proc.returncode, proc.stdout, proc.stderr
         except FileNotFoundError:
-            msg = f"Příkaz nenalezen: {args[0]}"
+            msg = f"Command not found: {args[0]}"
             if show_in_cli:
                 self.log_cli(f"ERR: {msg}")
             return 127, "", msg
@@ -224,7 +72,7 @@ class RouterSettingsApp(tk.Tk):
     def _run_network_cmd(self, args, timeout=15, show_in_cli=True):
         rc, output, error = self.run_cmd(args, timeout=timeout, show_in_cli=show_in_cli)
         if rc != 0:
-            raise RuntimeError(error.strip() or output.strip() or f"Příkaz selhal: {' '.join(args)}")
+            raise RuntimeError(error.strip() or output.strip() or f"Command failed: {' '.join(args)}")
         return output
 
     def log_cli(self, text):
@@ -262,7 +110,7 @@ class RouterSettingsApp(tk.Tk):
             if ifnames and not combo.get():
                 combo.set(ifnames[0])
 
-    # -------------------- Hlavní layout --------------------
+    # -------------------- Main layout --------------------
 
     def _build_layout(self):
         top_bar = ttk.Frame(self, padding=(8, 6))
@@ -280,19 +128,9 @@ class RouterSettingsApp(tk.Tk):
             foreground="#555555",
         ).pack(side="left")
 
-        self.language_var = tk.StringVar(value="Čeština")
-        self.language_combo = ttk.Combobox(
-            top_bar,
-            textvariable=self.language_var,
-            values=("Čeština", "English"),
-            state="readonly",
-            width=10,
-        )
-        self.language_combo.pack(side="right", padx=(8, 0))
-        self.language_combo.bind("<<ComboboxSelected>>", self._apply_language)
         ttk.Button(
             top_bar,
-            text="Uložit konfiguraci (/root/router-config)",
+            text="Save configuration (/root/router-config)",
             command=self.save_snapshot,
         ).pack(side="right")
 
@@ -302,12 +140,12 @@ class RouterSettingsApp(tk.Tk):
         self.notebook = ttk.Notebook(main_paned)
         main_paned.add(self.notebook, weight=3)
 
-        cli_frame = ttk.LabelFrame(main_paned, text="Live CLI / Výstup příkazů", padding=6)
+        cli_frame = ttk.LabelFrame(main_paned, text="Live CLI / Command output", padding=6)
         main_paned.add(cli_frame, weight=1)
 
         cli_ctrl = ttk.Frame(cli_frame)
         cli_ctrl.pack(fill="x", pady=(0, 4))
-        ttk.Button(cli_ctrl, text="Vyčistit konzoli", command=self.clear_cli).pack(side="right")
+        ttk.Button(cli_ctrl, text="Clear console", command=self.clear_cli).pack(side="right")
 
         self.cli_text = tk.Text(
             cli_frame,
@@ -340,7 +178,7 @@ class RouterSettingsApp(tk.Tk):
         self.notebook.add(self.tab_firewall, text="Firewall")
         self.notebook.add(self.tab_dhcp_dns, text="DHCP & DNS (dnsmasq)")
         self.notebook.add(self.tab_terminal, text="Terminal")
-        self.notebook.add(self.tab_files, text="Soubory")
+        self.notebook.add(self.tab_files, text="Files")
         self.notebook.add(self.tab_wireshark, text="Wireshark")
         self.notebook.bind("<<NotebookTabChanged>>", self._on_notebook_tab_changed)
 
@@ -352,105 +190,36 @@ class RouterSettingsApp(tk.Tk):
         self._build_firewall_tab()
         self._build_dhcp_dns_tab()
         self._build_tool_tabs()
-        self._capture_localizable_text()
-        self._apply_language()
-
-    def _capture_localizable_text(self):
-        self._widget_text_defaults = {}
-        self._notebook_tab_defaults = []
-        self._tree_heading_defaults = []
-
-        def capture(parent):
-            for widget in parent.winfo_children():
-                try:
-                    if "text" in widget.keys() and not (
-                        "textvariable" in widget.keys() and widget.cget("textvariable")
-                    ):
-                        self._widget_text_defaults[widget] = widget.cget("text")
-                    if isinstance(widget, ttk.Notebook):
-                        for tab_id in widget.tabs():
-                            self._notebook_tab_defaults.append(
-                                (widget, tab_id, widget.tab(tab_id, "text"))
-                            )
-                    elif isinstance(widget, ttk.Treeview):
-                        columns = ("#0",) + tuple(widget["columns"])
-                        for column in columns:
-                            heading = widget.heading(column, "text")
-                            if heading:
-                                self._tree_heading_defaults.append((widget, column, heading))
-                except tk.TclError:
-                    pass
-                capture(widget)
-
-        capture(self)
-
-    def _tr(self, text):
-        translations = UI_TRANSLATIONS if self.language_code == "cs" else UI_TRANSLATIONS_EN
-        if text in translations:
-            return translations[text]
-        for source in sorted(translations, key=len, reverse=True):
-            if source.endswith((" ", ":")) and text.startswith(source):
-                return translations[source] + text[len(source):]
-        return text
-
-    def _trf(self, template, **values):
-        return self._tr(template).format(**values)
-
-    def _apply_language(self, _event=None):
-        self.language_code = "en" if self.language_var.get() == "English" else "cs"
-        self.title("Router Settings" if self.language_code == "en" else "Nastavení routeru")
-        for widget, source_text in self._widget_text_defaults.items():
-            try:
-                widget.configure(text=self._tr(source_text))
-            except tk.TclError:
-                continue
-        for notebook, tab_id, source_text in self._notebook_tab_defaults:
-            notebook.tab(tab_id, text=self._tr(source_text))
-        for tree, column, source_text in self._tree_heading_defaults:
-            tree.heading(column, text=self._tr(source_text))
-        if _event is not None:
-            if self.network_iface.get():
-                self.refresh_network_config()
-            if hasattr(self, "file_tree"):
-                self._refresh_file_browser()
-            if hasattr(self, "bridge_ports"):
-                self._refresh_bridge_ports()
-            if hasattr(self, "nft_text"):
-                self.refresh_nft()
-                self.refresh_conntrack()
-            if self.terminal_process and self.terminal_process.poll() is None:
-                self.terminal_status.set(self._tr("Terminál je vložený do této záložky."))
-
     def _show_message(self, message_type, title, text, **kwargs):
-        getattr(messagebox, message_type)(self._tr(title), self._tr(text), parent=self, **kwargs)
+        getattr(messagebox, message_type)(title, text, parent=self, **kwargs)
 
     # -------------------- 1. Interfaces & IP --------------------
 
     def _build_interfaces_tab(self):
-        ctrl = ttk.LabelFrame(self.tab_ifaces, text="Správa IPv4/IPv6 adresy a stavu rozhraní", padding=8)
+        ctrl = ttk.LabelFrame(self.tab_ifaces, text="Manage IPv4/IPv6 addresses and interface state", padding=8)
         ctrl.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(ctrl, text="Rozhraní:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(ctrl, text="Interface:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
         self.iface_combo = ttk.Combobox(ctrl, width=14)
         self.iface_combo.grid(row=0, column=1, padx=4, pady=4)
 
-        ttk.Label(ctrl, text="IP/CIDR (IPv4 nebo IPv6):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        ttk.Label(ctrl, text="IP/CIDR (IPv4 or IPv6):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
         self.ip_entry = ttk.Entry(ctrl, width=26)
         self.ip_entry.grid(row=0, column=3, padx=4, pady=4)
         self.ip_entry.insert(0, "10.0.0.1/24")
 
-        ttk.Button(ctrl, text="+ Přidat IP", command=self.add_ip).grid(row=0, column=4, padx=4, pady=4)
-        ttk.Button(ctrl, text="- Odebrat IP", command=self.del_ip).grid(row=0, column=5, padx=4, pady=4)
+        ttk.Button(ctrl, text="+ Add IP", command=self.add_ip).grid(row=0, column=4, padx=4, pady=4)
+        ttk.Button(ctrl, text="- Remove IP", command=self.del_ip).grid(row=0, column=5, padx=4, pady=4)
         ttk.Button(ctrl, text="Link UP", command=lambda: self.set_link("up")).grid(row=0, column=6, padx=4, pady=4)
         ttk.Button(ctrl, text="Link DOWN", command=lambda: self.set_link("down")).grid(row=0, column=7, padx=4, pady=4)
-        ttk.Button(ctrl, text="Obnovit", command=self.refresh_interfaces).grid(row=0, column=8, padx=4, pady=4)
+        ttk.Button(ctrl, text="Refresh", command=self.refresh_interfaces).grid(row=0, column=8, padx=4, pady=4)
 
         cols = ("iface", "state", "mac", "addresses")
         self.iface_tree = ttk.Treeview(self.tab_ifaces, columns=cols, show="headings", height=12)
-        self.iface_tree.heading("iface", text="Rozhraní")
-        self.iface_tree.heading("state", text="Stav")
+        self.iface_tree.heading("iface", text="Interface")
+        self.iface_tree.heading("state", text="State")
         self.iface_tree.heading("mac", text="MAC")
-        self.iface_tree.heading("addresses", text="IPv4 / IPv6 adresy")
+        self.iface_tree.heading("addresses", text="IPv4 / IPv6 addresses")
         self.iface_tree.column("iface", width=120)
         self.iface_tree.column("state", width=90)
         self.iface_tree.column("mac", width=150)
@@ -509,9 +278,9 @@ class RouterSettingsApp(tk.Tk):
             self._refresh_bridge_ports()
 
     def _build_network_tab(self):
-        interface_frame = ttk.LabelFrame(self.tab_network, text="Rozhraní", padding=8)
+        interface_frame = ttk.LabelFrame(self.tab_network, text="Interface", padding=8)
         interface_frame.pack(fill="x", pady=(0, 8))
-        ttk.Label(interface_frame, text="Konfigurovat rozhraní:").pack(side="left", padx=(0, 8))
+        ttk.Label(interface_frame, text="Configure interface:").pack(side="left", padx=(0, 8))
         self.network_iface = tk.StringVar()
         self.network_iface_combo = ttk.Combobox(
             interface_frame,
@@ -523,7 +292,7 @@ class RouterSettingsApp(tk.Tk):
         self.network_iface_combo.bind("<<ComboboxSelected>>", lambda _event: self.refresh_network_config())
         ttk.Button(
             interface_frame,
-            text="Obnovit",
+            text="Refresh",
             command=self.refresh_network_config,
         ).pack(side="left", padx=8)
 
@@ -537,13 +306,13 @@ class RouterSettingsApp(tk.Tk):
         self.ipv4_mode = tk.StringVar(value="dhcp")
         ttk.Radiobutton(
             self.ipv4_tab,
-            text="Získat adresu automaticky (DHCP client)",
+            text="Obtain address automatically (DHCP client)",
             variable=self.ipv4_mode,
             value="dhcp",
         ).pack(anchor="w")
         ttk.Radiobutton(
             self.ipv4_tab,
-            text="Statická IPv4 adresa",
+            text="Static IPv4 address",
             variable=self.ipv4_mode,
             value="static",
         ).pack(anchor="w", pady=(2, 8))
@@ -555,13 +324,13 @@ class RouterSettingsApp(tk.Tk):
         self.ipv4_entries = self._network_fields(
             ipv4_form,
             [
-                ("IP adresa/CIDR", self.ipv4_address),
-                ("Výchozí brána", self.ipv4_gateway),
-                ("DNS servery", self.ipv4_dns),
+                ("IP address/CIDR", self.ipv4_address),
+                ("Default gateway", self.ipv4_gateway),
+                ("DNS servers", self.ipv4_dns),
             ],
         )
         self.ipv4_mode.trace_add("write", lambda *_args: self._toggle_network_entries(4))
-        ttk.Button(self.ipv4_tab, text="Použít IPv4", command=self.apply_ipv4_config).pack(
+        ttk.Button(self.ipv4_tab, text="Apply IPv4", command=self.apply_ipv4_config).pack(
             anchor="w", pady=(10, 4)
         )
         self.ipv4_status = tk.StringVar()
@@ -574,9 +343,9 @@ class RouterSettingsApp(tk.Tk):
 
         self.ipv6_mode = tk.StringVar(value="slaac")
         for label, value in (
-            ("Statická IPv6 adresa", "static"),
+            ("Static IPv6 address", "static"),
             ("SLAAC (Router Advertisement)", "slaac"),
-            ("DHCPv6 (brána z RA)", "dhcp6"),
+            ("DHCPv6 (gateway from RA)", "dhcp6"),
         ):
             ttk.Radiobutton(
                 self.ipv6_tab,
@@ -593,14 +362,14 @@ class RouterSettingsApp(tk.Tk):
         self.ipv6_entries = self._network_fields(
             ipv6_form,
             [
-                ("IPv6 adresa", self.ipv6_address),
+                ("IPv6 address", self.ipv6_address),
                 ("Prefix", self.ipv6_prefix),
-                ("Výchozí brána", self.ipv6_gateway),
-                ("DNS servery", self.ipv6_dns),
+                ("Default gateway", self.ipv6_gateway),
+                ("DNS servers", self.ipv6_dns),
             ],
         )
         self.ipv6_mode.trace_add("write", lambda *_args: self._toggle_network_entries(6))
-        ttk.Button(self.ipv6_tab, text="Použít IPv6", command=self.apply_ipv6_config).pack(
+        ttk.Button(self.ipv6_tab, text="Apply IPv6", command=self.apply_ipv6_config).pack(
             anchor="w", pady=(10, 4)
         )
         self.ipv6_status = tk.StringVar()
@@ -638,7 +407,7 @@ class RouterSettingsApp(tk.Tk):
         except FileNotFoundError:
             return {}
         except (OSError, json.JSONDecodeError) as exc:
-            self.log_cli(f"ERR: Nelze načíst uložené síťové nastavení: {exc}")
+            self.log_cli(f"ERR: Could not load saved network settings: {exc}")
             return {}
 
     def _save_network_family(self, iface, family, config):
@@ -688,7 +457,7 @@ class RouterSettingsApp(tk.Tk):
                 break
             time.sleep(0.1)
         if self._dhclient_pids(iface, family):
-            raise RuntimeError(f"DHCPv{family} klient pro {iface} se nepodařilo ukončit")
+            raise RuntimeError(f"Could not stop the DHCPv{family} client for {iface}")
         suffix = "6" if family == 6 else "4"
         try:
             os.unlink(f"/run/dhclient{suffix}-{iface}.pid")
@@ -702,7 +471,7 @@ class RouterSettingsApp(tk.Tk):
             show_in_cli=False,
         )
         if rc != 0:
-            raise RuntimeError(error or "Nepodařilo se načíst výchozí routy.")
+            raise RuntimeError(error or "Could not read the default routes.")
         for route in json.loads(output or "[]"):
             if route.get("dev") != iface or (preserve_ra and route.get("protocol") == "ra"):
                 continue
@@ -712,7 +481,7 @@ class RouterSettingsApp(tk.Tk):
             args.extend(["dev", iface])
             rc, _, error = self.run_cmd(args, show_in_cli=False)
             if rc != 0:
-                raise RuntimeError(error.strip() or f"Nepodařilo se odstranit routu: {' '.join(args)}")
+                raise RuntimeError(error.strip() or f"Could not delete route: {' '.join(args)}")
 
     @staticmethod
     def _dns_servers():
@@ -775,9 +544,9 @@ class RouterSettingsApp(tk.Tk):
             ", ".join(config4.get("dns") or dns4) if live4 == "static" else ", ".join(dns4)
         )
         self.ipv4_status.set(
-            f"{self._tr('Adresa')}: {address4.get('local', self._tr('nenastavena'))}\n"
-            f"{self._tr('Brána')}: {gateway4 or self._tr('nenastavena')}\n"
-            f"{self._tr('DHCP client')}: {self._tr('aktivní' if active4 else 'neaktivní')}"
+            f"Address: {address4.get('local', 'not configured')}\n"
+            f"Gateway: {gateway4 or 'not configured'}\n"
+            f"DHCP client: {'active' if active4 else 'inactive'}"
         )
 
         rc6, output6, _ = self.run_cmd(
@@ -826,10 +595,10 @@ class RouterSettingsApp(tk.Tk):
             ", ".join(config6.get("dns") or dns6) if live6 == "static" else ", ".join(dns6)
         )
         self.ipv6_status.set(
-            f"{self._tr('IPv6 adresy')}:\n"
-            + ("\n".join(f"{item['local']}/{item['prefixlen']}" for item in addresses6) or self._tr("žádné"))
-            + f"\n{self._tr('Brána')}: {gateway6 or self._tr('nenastavena')}"
-            + f"\nDHCPv6 {self._tr('client')}: {self._tr('aktivní' if active6 else 'neaktivní')}"
+            "IPv6 addresses:\n"
+            + ("\n".join(f"{item['local']}/{item['prefixlen']}" for item in addresses6) or "none")
+            + f"\nGateway: {gateway6 or 'not configured'}"
+            + f"\nDHCPv6 client: {'active' if active6 else 'inactive'}"
         )
         self._toggle_network_entries(4)
         self._toggle_network_entries(6)
@@ -837,21 +606,21 @@ class RouterSettingsApp(tk.Tk):
     def refresh_network_config(self):
         iface = self.network_iface.get()
         if not iface:
-            self.ipv4_status.set(self._tr("Vyberte síťové rozhraní."))
-            self.ipv6_status.set(self._tr("Vyberte síťové rozhraní."))
+            self.ipv4_status.set("Select a network interface.")
+            self.ipv6_status.set("Select a network interface.")
             return
         config = self._read_network_config().get(iface, {})
         try:
             self._refresh_network_status(iface, config if isinstance(config, dict) else {})
         except (OSError, ValueError, json.JSONDecodeError) as exc:
-            self.ipv4_status.set(f"{self._tr('Chyba načítání konfigurace:')} {exc}")
-            self.ipv6_status.set(f"{self._tr('Chyba načítání konfigurace:')} {exc}")
+            self.ipv4_status.set(f"Configuration load error: {exc}")
+            self.ipv6_status.set(f"Configuration load error: {exc}")
 
     def _validated_dns(self, value, family):
         servers = [item for item in re.split(r"[,;\s]+", value.strip()) if item]
         for server in servers:
             if ipaddress.ip_address(server).version != family:
-                raise ValueError(f"DNS {server} není IPv{family} adresa.")
+                raise ValueError(f"DNS server {server} is not an IPv{family} address.")
         return servers
 
     def _start_dhclient(self, iface, family):
@@ -867,12 +636,12 @@ class RouterSettingsApp(tk.Tk):
             timeout=35,
         )
         if rc != 0:
-            raise RuntimeError(error.strip() or output.strip() or f"DHCPv{family} server neodpověděl.")
+            raise RuntimeError(error.strip() or output.strip() or f"The DHCPv{family} server did not respond.")
 
     def apply_ipv4_config(self):
         iface = self.network_iface.get()
         if iface not in self.get_interface_names():
-            self._show_message("showwarning", "Chybí rozhraní", "Vyberte síťové rozhraní.")
+            self._show_message("showwarning", "Missing interface", "Select a network interface.")
             return
         try:
             address = gateway = dns = None
@@ -907,12 +676,12 @@ class RouterSettingsApp(tk.Tk):
             self.refresh_interfaces()
             self._show_message(
                 "showinfo",
-                "Hotovo",
-                self._trf("Nastavení IPv4 pro {iface} bylo použito a uloženo.", iface=iface),
+                "Done",
+                f"IPv4 settings for {iface} were applied and saved.",
             )
         except (OSError, ValueError, RuntimeError) as exc:
             self.refresh_network_config()
-            self._show_message("showerror", "Chyba nastavení IPv4", str(exc))
+            self._show_message("showerror", "IPv4 configuration error", str(exc))
 
     def _set_ipv6_sysctl(self, iface, key, value):
         path = f"/proc/sys/net/ipv6/conf/{iface}/{key}"
@@ -920,7 +689,7 @@ class RouterSettingsApp(tk.Tk):
             with open(path, "w", encoding="ascii") as sysctl_file:
                 sysctl_file.write(str(value))
         except OSError as exc:
-            raise RuntimeError(f"Nelze nastavit {path}={value}: {exc}") from exc
+            raise RuntimeError(f"Could not set {path}={value}: {exc}") from exc
 
     def _clear_global_ipv6(self, iface):
         rc, output, error = self.run_cmd(
@@ -928,7 +697,7 @@ class RouterSettingsApp(tk.Tk):
             show_in_cli=False,
         )
         if rc != 0:
-            raise RuntimeError(error or "Nepodařilo se načíst IPv6 adresy.")
+            raise RuntimeError(error or "Could not read IPv6 addresses.")
         for row in json.loads(output or "[]"):
             for address in row.get("addr_info", []):
                 if address.get("scope") == "link" or ipaddress.IPv6Address(address["local"]).is_link_local:
@@ -954,7 +723,7 @@ class RouterSettingsApp(tk.Tk):
     def apply_ipv6_config(self):
         iface = self.network_iface.get()
         if iface not in self.get_interface_names():
-            self._show_message("showwarning", "Chybí rozhraní", "Vyberte síťové rozhraní.")
+            self._show_message("showwarning", "Missing interface", "Select a network interface.")
             return
         try:
             mode = self.ipv6_mode.get()
@@ -964,7 +733,7 @@ class RouterSettingsApp(tk.Tk):
                     f"{self.ipv6_address.get().strip()}/{self.ipv6_prefix.get().strip()}"
                 )
                 if address.ip.is_link_local or address.ip.is_multicast or address.ip.is_unspecified:
-                    raise ValueError("Statická adresa musí být unicast IPv6 (nikoli link-local).")
+                    raise ValueError("The static address must be a unicast IPv6 address (not link-local).")
                 gateway = self.ipv6_gateway.get().strip()
                 if gateway:
                     ipaddress.IPv6Address(gateway)
@@ -1008,21 +777,21 @@ class RouterSettingsApp(tk.Tk):
             self.refresh_interfaces()
             self._show_message(
                 "showinfo",
-                "Hotovo",
-                self._trf("Nastavení IPv6 pro {iface} bylo použito a uloženo.", iface=iface),
+                "Done",
+                f"IPv6 settings for {iface} were applied and saved.",
             )
         except (ImportError, OSError, ValueError, RuntimeError) as exc:
             self.refresh_network_config()
-            self._show_message("showerror", "Chyba nastavení IPv6", str(exc))
+            self._show_message("showerror", "IPv6 configuration error", str(exc))
 
     def _build_tool_tabs(self):
         terminal_bar = ttk.Frame(self.tab_terminal)
         terminal_bar.pack(fill="x", pady=(0, 6))
-        self.terminal_status = tk.StringVar(value="Terminál se spustí při otevření záložky.")
+        self.terminal_status = tk.StringVar(value="The terminal starts when its tab is opened.")
         ttk.Label(terminal_bar, textvariable=self.terminal_status).pack(side="left", fill="x", expand=True)
         ttk.Button(
             terminal_bar,
-            text="Restartovat terminál",
+            text="Restart terminal",
             command=self._start_embedded_terminal,
         ).pack(side="right")
         self.terminal_host = ttk.Frame(self.tab_terminal)
@@ -1031,11 +800,11 @@ class RouterSettingsApp(tk.Tk):
 
         ttk.Label(
             self.tab_wireshark,
-            text="Wireshark se otevře v samostatném okně.",
+            text="Wireshark opens in a separate window.",
         ).pack(anchor="w", pady=(0, 8))
         ttk.Button(
             self.tab_wireshark,
-            text="Spustit Wireshark",
+            text="Launch Wireshark",
             command=self._launch_wireshark,
         ).pack(anchor="w")
 
@@ -1066,16 +835,16 @@ class RouterSettingsApp(tk.Tk):
                     "--login",
                 ]
             )
-            self.terminal_status.set("Terminál je vložený do této záložky.")
+            self.terminal_status.set("The terminal is embedded in this tab.")
             self.after(500, self._check_terminal_process)
         except OSError as exc:
-            self.terminal_status.set(f"{self._tr('Terminál nelze spustit:')} {exc}")
+            self.terminal_status.set(f"Could not start terminal: {exc}")
             self.log_cli(f"ERR: {exc}")
-            self._show_message("showerror", "Nelze spustit terminál", str(exc))
+            self._show_message("showerror", "Could not start terminal", str(exc))
 
     def _check_terminal_process(self):
         if self.terminal_process and self.terminal_process.poll() is not None:
-            self.terminal_status.set("Terminál byl ukončen. Spusťte jej znovu tlačítkem.")
+            self.terminal_status.set("The terminal exited. Restart it with the button.")
             self.terminal_process = None
         elif self.terminal_process:
             self.after(1000, self._check_terminal_process)
@@ -1089,33 +858,33 @@ class RouterSettingsApp(tk.Tk):
         path_bar = ttk.Frame(self.tab_files)
         path_bar.pack(fill="x", pady=(0, 8))
         self.file_browser_path = tk.StringVar(value="/root")
-        ttk.Button(path_bar, text="Nahoru", command=self._go_to_parent_directory).pack(side="left", padx=(0, 6))
+        ttk.Button(path_bar, text="Up", command=self._go_to_parent_directory).pack(side="left", padx=(0, 6))
         path_entry = ttk.Entry(path_bar, textvariable=self.file_browser_path)
         path_entry.pack(side="left", fill="x", expand=True)
         path_entry.bind("<Return>", lambda _event: self._navigate_files())
-        ttk.Button(path_bar, text="Přejít", command=self._navigate_files).pack(side="left", padx=6)
-        ttk.Button(path_bar, text="Obnovit", command=self._refresh_file_browser).pack(side="left")
-        ttk.Button(path_bar, text="Nový soubor", command=lambda: self._create_file_entry("file")).pack(
+        ttk.Button(path_bar, text="Go", command=self._navigate_files).pack(side="left", padx=6)
+        ttk.Button(path_bar, text="Refresh", command=self._refresh_file_browser).pack(side="left")
+        ttk.Button(path_bar, text="New file", command=lambda: self._create_file_entry("file")).pack(
             side="left", padx=(6, 0)
         )
         ttk.Button(
             path_bar,
-            text="Nová složka",
+            text="New folder",
             command=lambda: self._create_file_entry("directory"),
         ).pack(side="left", padx=(6, 0))
 
         split = ttk.PanedWindow(self.tab_files, orient="horizontal")
         split.pack(fill="both", expand=True)
         listing = ttk.Frame(split)
-        preview = ttk.LabelFrame(split, text="Náhled souboru", padding=6)
+        preview = ttk.LabelFrame(split, text="File preview", padding=6)
         split.add(listing, weight=1)
         split.add(preview, weight=2)
 
         columns = ("kind", "size")
         self.file_tree = ttk.Treeview(listing, columns=columns, show="tree headings")
-        self.file_tree.heading("#0", text="Název")
-        self.file_tree.heading("kind", text="Typ")
-        self.file_tree.heading("size", text="Velikost")
+        self.file_tree.heading("#0", text="Name")
+        self.file_tree.heading("kind", text="Type")
+        self.file_tree.heading("size", text="Size")
         self.file_tree.column("#0", width=250)
         self.file_tree.column("kind", width=85, anchor="w")
         self.file_tree.column("size", width=95, anchor="e")
@@ -1143,8 +912,8 @@ class RouterSettingsApp(tk.Tk):
         if not os.path.isdir(target):
             self._show_message(
                 "showerror",
-                "Neplatná složka",
-                f"{self._tr('Složka neexistuje nebo není přístupná:')}\n{target}",
+                "Invalid folder",
+                f"Folder does not exist or is inaccessible:\n{target}",
             )
             return
         self.file_browser_path.set(target)
@@ -1160,8 +929,8 @@ class RouterSettingsApp(tk.Tk):
                     size = "" if is_directory else self._format_file_size(entry.stat().st_size)
                     items.append((not is_directory, entry.name.casefold(), entry.name, is_directory, size))
         except OSError as exc:
-            self.file_browser_status.set(f"{self._tr('Nelze načíst ')}{directory}: {exc}")
-            self._show_message("showerror", "Chyba při čtení složky", str(exc))
+            self.file_browser_status.set(f"Cannot read {directory}: {exc}")
+            self._show_message("showerror", "Folder read error", str(exc))
             return
 
         children = self.file_tree.get_children()
@@ -1172,9 +941,9 @@ class RouterSettingsApp(tk.Tk):
                 "",
                 "end",
                 text=name,
-                values=(self._tr("Folder" if is_directory else "File"), size),
+                values=("Folder" if is_directory else "File", size),
             )
-        self.file_browser_status.set(f"{directory} — {len(items)} {self._tr('Items')}")
+        self.file_browser_status.set(f"{directory} — {len(items)} items")
         self._set_file_preview("")
 
     @staticmethod
@@ -1213,16 +982,16 @@ class RouterSettingsApp(tk.Tk):
             with open(selected_path, "rb") as file_handle:
                 content = file_handle.read(1_048_577)
         except OSError as exc:
-            self.file_browser_status.set(f"{self._tr('Nelze přečíst ')}{selected_path}: {exc}")
-            self._show_message("showerror", "Chyba při čtení souboru", str(exc))
+            self.file_browser_status.set(f"Cannot read {selected_path}: {exc}")
+            self._show_message("showerror", "File read error", str(exc))
             return
         if b"\0" in content[:4096]:
-            self._set_file_preview(self._tr("Binární soubor — náhled není k dispozici."))
+            self._set_file_preview("Binary file — preview unavailable.")
             return
         truncated = len(content) > 1_048_576
         text = content[:1_048_576].decode("utf-8", errors="replace")
         if truncated:
-            text += f"\n\n[{self._tr('Náhled zkrácen na 1 MiB.')}]"
+            text += "\n\n[Preview truncated to 1 MiB.]"
         self._set_file_preview(text)
 
     def _set_file_preview(self, text):
@@ -1236,8 +1005,8 @@ class RouterSettingsApp(tk.Tk):
 
     def _create_file_entry(self, kind):
         is_directory = kind == "directory"
-        title = self._tr("Create folder" if is_directory else "Create file")
-        prompt = self._tr("Folder name:" if is_directory else "File name:")
+        title = "Create folder" if is_directory else "Create file"
+        prompt = "Folder name:" if is_directory else "File name:"
         name = simpledialog.askstring(title, prompt, parent=self)
         if name is None:
             return
@@ -1267,16 +1036,16 @@ class RouterSettingsApp(tk.Tk):
     def _launch_wireshark(self):
         try:
             subprocess.Popen(["wireshark"])
-            self.log_cli("[START] wireshark (samostatné okno)")
+            self.log_cli("[START] wireshark (separate window)")
         except OSError as exc:
             self.log_cli(f"ERR: {exc}")
-            self._show_message("showerror", "Nelze spustit aplikaci", str(exc))
+            self._show_message("showerror", "Could not start application", str(exc))
 
     def add_ip(self):
         iface = self.iface_combo.get().strip()
         cidr = self.ip_entry.get().strip()
         if not iface or not cidr:
-            self._show_message("showwarning", "Chybí údaje", "Vyberte rozhraní a zadejte IP/CIDR.")
+            self._show_message("showwarning", "Missing data", "Select an interface and enter an IP/CIDR.")
             return
         rc, _, _ = self.run_cmd(["ip", "addr", "add", cidr, "dev", iface])
         if rc == 0:
@@ -1286,7 +1055,7 @@ class RouterSettingsApp(tk.Tk):
         iface = self.iface_combo.get().strip()
         cidr = self.ip_entry.get().strip()
         if not iface or not cidr:
-            self._show_message("showwarning", "Chybí údaje", "Vyberte rozhraní a zadejte IP/CIDR.")
+            self._show_message("showwarning", "Missing data", "Select an interface and enter an IP/CIDR.")
             return
         rc, _, _ = self.run_cmd(["ip", "addr", "del", cidr, "dev", iface])
         if rc == 0:
@@ -1342,12 +1111,12 @@ class RouterSettingsApp(tk.Tk):
     def _refresh_bridge_ports(self):
         rc, output, error = self.run_cmd(["ip", "-j", "link", "show"], show_in_cli=False)
         if rc != 0:
-            self.bridge_status.set(f"{self._tr('Cannot load interfaces:')} {error.strip()}")
+            self.bridge_status.set(f"Cannot load interfaces: {error.strip()}")
             return
         try:
             links = json.loads(output or "[]")
         except json.JSONDecodeError as exc:
-            self.bridge_status.set(f"{self._tr('Invalid interface data:')} {exc}")
+            self.bridge_status.set(f"Invalid interface data: {exc}")
             return
 
         self.bridge_port_names = []
@@ -1359,9 +1128,9 @@ class RouterSettingsApp(tk.Tk):
                 self.bridge_port_names.append(name)
                 self.bridge_ports.insert("end", name)
         self.bridge_status.set(
-            self._tr("Select zero or more unattached interfaces.")
+            "Select zero or more unattached interfaces."
             if self.bridge_port_names
-            else self._tr("No unattached interfaces available.")
+            else "No unattached interfaces available."
         )
 
     def create_bridge(self):
@@ -1377,7 +1146,7 @@ class RouterSettingsApp(tk.Tk):
             self._show_message(
                 "showerror",
                 "Bridge already exists",
-                self._trf("An interface named {name} already exists.", name=name),
+                f"An interface named {name} already exists.",
             )
             return
 
@@ -1403,45 +1172,45 @@ class RouterSettingsApp(tk.Tk):
 
         self.log_cli(f"[OK] Created bridge {name} with interfaces: {', '.join(selected_ports) or '(none)'}")
         self.refresh_interfaces()
-        self.bridge_status.set(self._trf("Bridge {name} created.", name=name))
+        self.bridge_status.set(f"Bridge {name} created.")
 
     # -------------------- 2. Routing (Static & FRR) --------------------
 
     def _build_routing_tab(self):
-        stat_frame = ttk.LabelFrame(self.tab_routing, text="Statické routování (jádro Linuxu)", padding=8)
+        stat_frame = ttk.LabelFrame(self.tab_routing, text="Static routing (Linux kernel)", padding=8)
         stat_frame.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(stat_frame, text="Rodina:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Address family:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
         self.route_family = ttk.Combobox(stat_frame, width=8, values=["IPv4", "IPv6"], state="readonly")
         self.route_family.grid(row=0, column=1, padx=4, pady=4)
         self.route_family.set("IPv4")
         self.route_family.bind("<<ComboboxSelected>>", lambda _e: self.refresh_routes())
 
-        ttk.Label(stat_frame, text="Cíl (CIDR / default):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Destination (CIDR / default):").grid(row=0, column=2, padx=4, pady=4, sticky="w")
         self.route_dst = ttk.Entry(stat_frame, width=20)
         self.route_dst.grid(row=0, column=3, padx=4, pady=4)
         self.route_dst.insert(0, "10.20.0.0/24")
 
-        ttk.Label(stat_frame, text="Next-hop (GW):").grid(row=0, column=4, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Next hop (gateway):").grid(row=0, column=4, padx=4, pady=4, sticky="w")
         self.route_gw = ttk.Entry(stat_frame, width=18)
         self.route_gw.grid(row=0, column=5, padx=4, pady=4)
 
-        ttk.Label(stat_frame, text="Rozhraní (vol.):").grid(row=0, column=6, padx=4, pady=4, sticky="w")
+        ttk.Label(stat_frame, text="Interface (optional):").grid(row=0, column=6, padx=4, pady=4, sticky="w")
         self.route_dev = ttk.Combobox(stat_frame, width=10)
         self.route_dev.grid(row=0, column=7, padx=4, pady=4)
 
         btn_row = ttk.Frame(stat_frame)
         btn_row.grid(row=1, column=0, columnspan=8, sticky="w", pady=(4, 0))
-        ttk.Button(btn_row, text="+ Přidat routu", command=self.add_route).pack(side="left", padx=2)
-        ttk.Button(btn_row, text="- Smazat routu", command=self.del_route).pack(side="left", padx=2)
-        ttk.Button(btn_row, text="Obnovit tabulku", command=self.refresh_routes).pack(side="left", padx=2)
+        ttk.Button(btn_row, text="+ Add route", command=self.add_route).pack(side="left", padx=2)
+        ttk.Button(btn_row, text="- Delete route", command=self.del_route).pack(side="left", padx=2)
+        ttk.Button(btn_row, text="Refresh table", command=self.refresh_routes).pack(side="left", padx=2)
 
         cols = ("dst", "gw", "dev", "protocol")
         self.route_tree = ttk.Treeview(self.tab_routing, columns=cols, show="headings", height=7)
-        self.route_tree.heading("dst", text="Cílová síť")
+        self.route_tree.heading("dst", text="Destination network")
         self.route_tree.heading("gw", text="Gateway")
-        self.route_tree.heading("dev", text="Rozhraní")
-        self.route_tree.heading("protocol", text="Zdroj / Protokol")
+        self.route_tree.heading("dev", text="Interface")
+        self.route_tree.heading("protocol", text="Source / Protocol")
         self.route_tree.column("dst", width=240)
         self.route_tree.column("gw", width=200)
         self.route_tree.column("dev", width=110)
@@ -1449,22 +1218,22 @@ class RouterSettingsApp(tk.Tk):
         self.route_tree.pack(fill="both", expand=True, pady=(0, 8))
         self.route_tree.bind("<<TreeviewSelect>>", self._on_route_select)
 
-        frr_frame = ttk.LabelFrame(self.tab_routing, text="Dynamické routování — FRR (vtysh)", padding=8)
+        frr_frame = ttk.LabelFrame(self.tab_routing, text="Dynamic routing — FRR (vtysh)", padding=8)
         frr_frame.pack(fill="x")
 
-        ttk.Label(frr_frame, text="FRR příkaz:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(frr_frame, text="FRR command:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
         self.frr_cmd_entry = ttk.Entry(frr_frame, width=54)
         self.frr_cmd_entry.grid(row=0, column=1, padx=4, pady=4)
         self.frr_cmd_entry.insert(0, "show ip ospf neighbor")
 
-        ttk.Button(frr_frame, text="Spustit vtysh", command=self.run_frr_cmd).grid(row=0, column=2, padx=4, pady=4)
-        ttk.Button(frr_frame, text="Spustit / povolit FRR démony", command=self.start_frr_daemons).grid(
+        ttk.Button(frr_frame, text="Run vtysh", command=self.run_frr_cmd).grid(row=0, column=2, padx=4, pady=4)
+        ttk.Button(frr_frame, text="Start / enable FRR daemons", command=self.start_frr_daemons).grid(
             row=0, column=3, padx=4, pady=4
         )
 
         tmpl_frame = ttk.Frame(frr_frame)
         tmpl_frame.grid(row=1, column=0, columnspan=4, sticky="w", pady=(4, 0))
-        ttk.Label(tmpl_frame, text="Šablony:").pack(side="left", padx=(0, 6))
+        ttk.Label(tmpl_frame, text="Templates:").pack(side="left", padx=(0, 6))
         ttk.Button(
             tmpl_frame,
             text="OSPF (10.0.0.0/24, area 0)",
@@ -1527,7 +1296,7 @@ class RouterSettingsApp(tk.Tk):
         elif shutil.which("service"):
             self.run_cmd(["service", "frr", "start"])
         else:
-            self.log_cli("ERR: Nenalezen skript pro spuštění FRR.")
+            self.log_cli("ERR: No script found to start FRR.")
 
     def refresh_routes(self):
         for row in self.route_tree.get_children():
@@ -1563,8 +1332,8 @@ class RouterSettingsApp(tk.Tk):
         if not self.route_dst.get().strip():
             self._show_message(
                 "showwarning",
-                "Chybí cíl",
-                "Zadejte cílovou síť (např. 10.20.0.0/24 nebo default).",
+                "Missing destination",
+                "Enter a destination network (for example 10.20.0.0/24 or default).",
             )
             return
         rc, _, _ = self.run_cmd(self._build_route_args("add"))
@@ -1595,7 +1364,8 @@ class RouterSettingsApp(tk.Tk):
         source_nat = ttk.LabelFrame(self.tab_nat, text="Source NAT (SNAT)", padding=8)
         source_nat.pack(fill="x", pady=(0, 8))
         ttk.Label(source_nat, text="WAN interface:").grid(row=0, column=0, padx=4, pady=4)
-        self.wan_iface = ttk.Combobox(source_nat, width=14)
+        self.wan_iface_var = tk.StringVar()
+        self.wan_iface = ttk.Combobox(source_nat, width=14, textvariable=self.wan_iface_var)
         self.wan_iface.grid(row=0, column=1, padx=4, pady=4)
         ttk.Button(
             source_nat,
@@ -1635,28 +1405,93 @@ class RouterSettingsApp(tk.Tk):
         ).grid(row=0, column=6, padx=4, pady=4)
 
     def _build_firewall_tab(self):
-        controls = ttk.LabelFrame(self.tab_firewall, text="Firewall rules", padding=8)
-        controls.pack(fill="x", pady=(0, 8))
-        ttk.Button(
-            controls,
-            text="Initialize firewall table",
-            command=self.ensure_nft_table,
-        ).grid(row=0, column=0, padx=4, pady=4)
-        ttk.Label(controls, text="Drop source IP (IPv4/IPv6):").grid(
-            row=0, column=1, padx=4, pady=4
+        policy = ttk.LabelFrame(self.tab_firewall, text="Stateful firewall", padding=8)
+        policy.pack(fill="x", pady=(0, 8))
+        ttk.Label(policy, text="Trusted LAN interface:").grid(
+            row=0, column=0, padx=4, pady=4, sticky="w"
         )
-        self.drop_ip_entry = ttk.Entry(controls, width=22)
-        self.drop_ip_entry.grid(row=0, column=2, padx=4, pady=4)
-        ttk.Button(
-            controls,
-            text="Add DROP rule",
-            command=self.add_drop_ip,
-        ).grid(row=0, column=3, padx=4, pady=4)
-        ttk.Button(
-            controls,
-            text="Refresh",
-            command=self._refresh_fw_all,
-        ).grid(row=0, column=4, padx=4, pady=4)
+        self.firewall_lan_iface = ttk.Combobox(policy, width=14, state="readonly")
+        self.firewall_lan_iface.grid(row=0, column=1, padx=4, pady=4)
+        ttk.Label(policy, text="WAN interface:").grid(
+            row=0, column=2, padx=4, pady=4, sticky="w"
+        )
+        self.firewall_wan_iface = ttk.Combobox(
+            policy,
+            width=14,
+            textvariable=self.wan_iface_var,
+            state="readonly",
+        )
+        self.firewall_wan_iface.grid(row=0, column=3, padx=4, pady=4)
+        ttk.Button(policy, text="Enable firewall", command=self.enable_firewall).grid(
+            row=0, column=4, padx=4, pady=4
+        )
+        ttk.Button(policy, text="Disable firewall", command=self.disable_firewall).grid(
+            row=0, column=5, padx=4, pady=4
+        )
+        ttk.Button(policy, text="Refresh", command=self._refresh_fw_all).grid(
+            row=0, column=6, padx=4, pady=4
+        )
+        self.firewall_status = tk.StringVar(value="Firewall status is unknown.")
+        ttk.Label(policy, textvariable=self.firewall_status, wraplength=900).grid(
+            row=1, column=0, columnspan=7, sticky="w", padx=4, pady=(4, 0)
+        )
+        ttk.Label(
+            policy,
+            text=(
+                "Unsolicited inbound traffic is blocked. Replies, essential ICMP, "
+                "LAN DNS/DHCP, and new LAN-to-WAN connections are allowed."
+            ),
+            wraplength=900,
+        ).grid(row=2, column=0, columnspan=7, sticky="w", padx=4, pady=(4, 0))
+
+        allow = ttk.LabelFrame(self.tab_firewall, text="Allow rule", padding=8)
+        allow.pack(fill="x", pady=(0, 8))
+        fields = (
+            ("Traffic:", 0),
+            ("Protocol:", 1),
+            ("Source IP/CIDR (optional):", 2),
+            ("Destination IP (optional):", 3),
+            ("Destination port (optional):", 4),
+        )
+        for label, column in fields:
+            ttk.Label(allow, text=label).grid(
+                row=0, column=column, padx=4, pady=4, sticky="w"
+            )
+        self.firewall_traffic = ttk.Combobox(
+            allow,
+            width=18,
+            values=("Router input", "DNAT forwarded"),
+            state="readonly",
+        )
+        self.firewall_traffic.set("Router input")
+        self.firewall_traffic.grid(row=1, column=0, padx=4, pady=4, sticky="ew")
+        self.firewall_protocol = ttk.Combobox(
+            allow,
+            width=10,
+            values=("Any", "TCP", "UDP", "ICMP", "ICMPv6"),
+            state="readonly",
+        )
+        self.firewall_protocol.set("Any")
+        self.firewall_protocol.grid(row=1, column=1, padx=4, pady=4, sticky="ew")
+        self.firewall_source = ttk.Entry(allow, width=20)
+        self.firewall_source.grid(row=1, column=2, padx=4, pady=4, sticky="ew")
+        self.firewall_destination = ttk.Entry(allow, width=20)
+        self.firewall_destination.grid(row=1, column=3, padx=4, pady=4, sticky="ew")
+        self.firewall_destination_port = ttk.Entry(allow, width=12)
+        self.firewall_destination_port.grid(row=1, column=4, padx=4, pady=4, sticky="ew")
+        ttk.Button(allow, text="Add allow rule", command=self.add_firewall_allow_rule).grid(
+            row=1, column=5, padx=4, pady=4
+        )
+        ttk.Label(
+            allow,
+            text=(
+                "DNAT rules match the translated destination. Specify a source, "
+                "protocol, destination address, and/or destination port as needed."
+            ),
+            wraplength=900,
+        ).grid(row=2, column=0, columnspan=6, sticky="w", padx=4, pady=(4, 0))
+        for column in range(2, 5):
+            allow.columnconfigure(column, weight=1)
 
         split = ttk.PanedWindow(self.tab_firewall, orient="horizontal")
         split.pack(fill="both", expand=True)
@@ -1671,33 +1506,181 @@ class RouterSettingsApp(tk.Tk):
         self.ct_text.pack(fill="both", expand=True)
 
     def _refresh_fw_all(self):
-        self.wan_iface["values"] = self.get_interface_names()
+        interfaces = [name for name in self.get_interface_names() if name != "lo"]
+        self.wan_iface["values"] = interfaces
+        self.firewall_wan_iface["values"] = interfaces
+        self.firewall_lan_iface["values"] = interfaces
+        if self.wan_iface.get() not in interfaces:
+            self.wan_iface.set(interfaces[0] if interfaces else "")
+        if self.firewall_lan_iface.get() not in interfaces:
+            self.firewall_lan_iface.set("")
         self.refresh_nft()
         self.refresh_conntrack()
+        self._refresh_firewall_status()
 
     def ensure_nft_table(self):
-        cmds = [
-            ["nft", "add", "table", "inet", NFT_TABLE],
-            ["nft", "add", "chain", "inet", NFT_TABLE, "input", "{ type filter hook input priority 0 ; policy accept ; }"],
-            ["nft", "add", "chain", "inet", NFT_TABLE, "forward", "{ type filter hook forward priority 0 ; policy accept ; }"],
-            ["nft", "add", "chain", "inet", NFT_TABLE, "prerouting", "{ type nat hook prerouting priority -100 ; policy accept ; }"],
-            ["nft", "add", "chain", "inet", NFT_TABLE, "postrouting", "{ type nat hook postrouting priority 100 ; policy accept ; }"],
-        ]
-        for c in cmds:
-            self.run_cmd(c)
-        self.refresh_nft()
+        rc, _, _ = self.run_cmd(
+            ["nft", "list", "table", "inet", NFT_TABLE],
+            show_in_cli=False,
+        )
+        if rc != 0:
+            self._run_network_cmd(["nft", "add", "table", "inet", NFT_TABLE])
+
+        chains = {
+            "input": "{ type filter hook input priority 0; policy accept; }",
+            "forward": "{ type filter hook forward priority 0; policy accept; }",
+            "prerouting": "{ type nat hook prerouting priority -100; policy accept; }",
+            "postrouting": "{ type nat hook postrouting priority 100; policy accept; }",
+        }
+        for chain, definition in chains.items():
+            rc, _, _ = self.run_cmd(
+                ["nft", "list", "chain", "inet", NFT_TABLE, chain],
+                show_in_cli=False,
+            )
+            if rc != 0:
+                self._run_network_cmd(
+                    ["nft", "add", "chain", "inet", NFT_TABLE, chain, definition]
+                )
+
+    def _ensure_firewall_chains(self):
+        self.ensure_nft_table()
+        managed_chains = (
+            "stateful_input",
+            "stateful_forward",
+            "allow_input",
+            "allow_forward",
+        )
+        for chain in managed_chains:
+            rc, _, _ = self.run_cmd(
+                ["nft", "list", "chain", "inet", NFT_TABLE, chain],
+                show_in_cli=False,
+            )
+            if rc != 0:
+                self._run_network_cmd(
+                    ["nft", "add", "chain", "inet", NFT_TABLE, chain]
+                )
+
+        for base_chain, managed_chain in (
+            ("input", "stateful_input"),
+            ("forward", "stateful_forward"),
+            ("input", "allow_input"),
+            ("forward", "allow_forward"),
+        ):
+            marker = f"router_settings_jump_{managed_chain}"
+            self._add_nft_rule_once(
+                base_chain,
+                ["jump", managed_chain],
+                marker,
+            )
+
+    def _add_nft_rule_once(self, chain, expression, marker):
+        rc, output, error = self.run_cmd(
+            ["nft", "list", "chain", "inet", NFT_TABLE, chain],
+            show_in_cli=False,
+        )
+        if rc != 0:
+            raise RuntimeError(error.strip() or f"Could not read nftables chain {chain}.")
+        if marker in output:
+            return False
+        self._run_network_cmd(
+            ["nft", "add", "rule", "inet", NFT_TABLE, chain, *expression, "comment", marker]
+        )
+        return True
+
+    def _set_firewall_policy(self, chain, policy):
+        self._run_network_cmd(
+            ["nft", "chain", "inet", NFT_TABLE, chain, f"{{ policy {policy}; }}"]
+        )
+
+    def _firewall_policies(self):
+        policies = {}
+        for chain in ("input", "forward"):
+            rc, output, _ = self.run_cmd(
+                ["nft", "list", "chain", "inet", NFT_TABLE, chain],
+                show_in_cli=False,
+            )
+            if rc != 0:
+                return None
+            policies[chain] = "policy drop" in output
+        return policies
+
+    def _refresh_firewall_status(self):
+        policies = self._firewall_policies()
+        if policies is None:
+            self.firewall_status.set("Firewall table is not initialized.")
+            return
+        if all(policies.values()):
+            self.firewall_status.set("Firewall is enabled (default-deny input and forwarding).")
+        elif any(policies.values()):
+            self.firewall_status.set("Firewall is partially enabled. Review the nftables ruleset.")
+        else:
+            self.firewall_status.set("Firewall is disabled.")
+
+    @staticmethod
+    def _build_firewall_rule(traffic, protocol, source, destination, destination_port):
+        if traffic not in ("Router input", "DNAT forwarded"):
+            raise ValueError("Select Router input or DNAT forwarded traffic.")
+        if protocol not in ("Any", "TCP", "UDP", "ICMP", "ICMPv6"):
+            raise ValueError("Select a supported protocol.")
+
+        source_network = ipaddress.ip_network(source, strict=False) if source else None
+        destination_address = ipaddress.ip_address(destination) if destination else None
+        address_versions = {
+            value.version for value in (source_network, destination_address) if value
+        }
+        if len(address_versions) > 1:
+            raise ValueError("Source and destination addresses must use the same IP version.")
+
+        port = None
+        if destination_port:
+            if protocol not in ("TCP", "UDP"):
+                raise ValueError("Choose TCP or UDP when specifying a destination port.")
+            if not destination_port.isdecimal():
+                raise ValueError("Destination port must be a number from 1 to 65535.")
+            port = int(destination_port)
+            if not 1 <= port <= 65535:
+                raise ValueError("Destination port must be between 1 and 65535.")
+
+        address_version = next(iter(address_versions), None)
+        if protocol == "ICMP" and address_version == 6:
+            raise ValueError("ICMP does not match an IPv6 address.")
+        if protocol == "ICMPv6" and address_version == 4:
+            raise ValueError("ICMPv6 does not match an IPv4 address.")
+
+        chain = "input" if traffic == "Router input" else "forward"
+        expression = []
+        if traffic == "DNAT forwarded":
+            expression.extend(["ct", "status", "dnat"])
+        if source_network:
+            family = "ip" if source_network.version == 4 else "ip6"
+            expression.extend([family, "saddr", str(source_network)])
+        if destination_address:
+            family = "ip" if destination_address.version == 4 else "ip6"
+            expression.extend([family, "daddr", str(destination_address)])
+        if protocol in ("TCP", "UDP"):
+            expression.append(protocol.lower())
+            if port is not None:
+                expression.extend(["dport", str(port)])
+        elif protocol == "ICMP":
+            expression.append("icmp")
+        elif protocol == "ICMPv6":
+            expression.append("icmpv6")
+        expression.append("accept")
+        return chain, expression
 
     def add_masquerade(self):
         wan = self.wan_iface.get().strip()
         if not wan:
-            self._show_message("showwarning", "Chybí WAN", "Vyberte odchozí WAN rozhraní.")
+            self._show_message("showwarning", "Missing WAN interface", "Select an outgoing WAN interface.")
             return
-        self.ensure_nft_table()
-        self.run_cmd([
-            "nft", "add", "rule", "inet", NFT_TABLE, "postrouting",
-            "oifname", wan, "masquerade",
-        ])
-        self.refresh_nft()
+        try:
+            self.ensure_nft_table()
+            self._run_network_cmd(
+                ["nft", "add", "rule", "inet", NFT_TABLE, "postrouting", "oifname", wan, "masquerade"]
+            )
+            self.refresh_nft()
+        except RuntimeError as exc:
+            self._show_message("showerror", "Could not add masquerade rule", str(exc))
 
     def add_port_forward(self):
         external_port = self.dnat_port.get().strip()
@@ -1723,56 +1706,172 @@ class RouterSettingsApp(tk.Tk):
                 "(use [IPv6]:port for IPv6).",
             )
             return
-        self.ensure_nft_table()
-        self.run_cmd([
-            "nft", "add", "rule", "inet", NFT_TABLE, "prerouting",
-            self.dnat_protocol.get().lower(), "dport", str(external_port), "dnat", "to", target,
-        ])
-        self.refresh_nft()
+        try:
+            self.ensure_nft_table()
+            self._run_network_cmd([
+                "nft", "add", "rule", "inet", NFT_TABLE, "prerouting",
+                self.dnat_protocol.get().lower(), "dport", str(external_port), "dnat", "to", target,
+            ])
+            self.refresh_nft()
+        except RuntimeError as exc:
+            self._show_message("showerror", "Could not add DNAT rule", str(exc))
 
-    def add_drop_ip(self):
-        src = self.drop_ip_entry.get().strip()
-        if not src:
-            self._show_message("showwarning", "Chybí IP", "Zadejte zdrojovou IPv4 nebo IPv6 adresu.")
+    def enable_firewall(self):
+        policies = self._firewall_policies()
+        if policies and all(policies.values()):
+            self.firewall_status.set("Firewall is already enabled. Disable it before changing interfaces.")
             return
-        self.ensure_nft_table()
-        proto = "ip6" if ":" in src else "ip"
-        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "input", proto, "saddr", src, "drop"])
-        self.run_cmd(["nft", "add", "rule", "inet", NFT_TABLE, "forward", proto, "saddr", src, "drop"])
-        self.refresh_nft()
+        if policies and any(policies.values()):
+            self._show_message(
+                "showerror",
+                "Firewall is partially enabled",
+                "Disable the firewall before enabling it again.",
+            )
+            return
+
+        lan = self.firewall_lan_iface.get().strip()
+        wan = self.firewall_wan_iface.get().strip()
+        interfaces = self.get_interface_names()
+        if lan not in interfaces or wan not in interfaces:
+            self._show_message(
+                "showwarning",
+                "Missing interface",
+                "Select both a trusted LAN interface and a WAN interface.",
+            )
+            return
+        if lan == wan:
+            self._show_message(
+                "showwarning",
+                "Invalid interface selection",
+                "The trusted LAN and WAN interfaces must be different.",
+            )
+            return
+
+        try:
+            self._ensure_firewall_chains()
+            for chain in ("stateful_input", "stateful_forward"):
+                self._run_network_cmd(["nft", "flush", "chain", "inet", NFT_TABLE, chain])
+
+            input_rules = (
+                ["iifname", "lo", "accept"],
+                ["ct", "state", "established,related", "accept"],
+                [
+                    "icmp", "type",
+                    "{ destination-unreachable, time-exceeded, parameter-problem, echo-request }",
+                    "accept",
+                ],
+                [
+                    "icmpv6", "type",
+                    "{ destination-unreachable, packet-too-big, time-exceeded, parameter-problem, "
+                    "nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert }",
+                    "accept",
+                ],
+                ["iifname", lan, "udp", "dport", "53", "accept"],
+                ["iifname", lan, "tcp", "dport", "53", "accept"],
+                ["iifname", lan, "udp", "dport", "67", "accept"],
+            )
+            forward_rules = (
+                ["ct", "state", "established,related", "accept"],
+                [
+                    "iifname", lan, "oifname", wan,
+                    "ct", "state", "new,established,related", "accept",
+                ],
+            )
+            for rule in input_rules:
+                self._run_network_cmd(
+                    ["nft", "add", "rule", "inet", NFT_TABLE, "stateful_input", *rule]
+                )
+            for rule in forward_rules:
+                self._run_network_cmd(
+                    ["nft", "add", "rule", "inet", NFT_TABLE, "stateful_forward", *rule]
+                )
+
+            self._set_firewall_policy("forward", "drop")
+            try:
+                self._set_firewall_policy("input", "drop")
+            except RuntimeError:
+                self._set_firewall_policy("forward", "accept")
+                raise
+            self.firewall_status.set(
+                f"Firewall enabled. New connections are allowed from {lan} to {wan}."
+            )
+            self.refresh_nft()
+        except RuntimeError as exc:
+            self._refresh_firewall_status()
+            self._show_message("showerror", "Could not enable firewall", str(exc))
+
+    def disable_firewall(self):
+        try:
+            self.ensure_nft_table()
+            self._set_firewall_policy("input", "accept")
+            self._set_firewall_policy("forward", "accept")
+            self.firewall_status.set("Firewall disabled. Input and forwarding policies are ACCEPT.")
+            self.refresh_nft()
+        except RuntimeError as exc:
+            self._refresh_firewall_status()
+            self._show_message("showerror", "Could not disable firewall", str(exc))
+
+    def add_firewall_allow_rule(self):
+        try:
+            chain, expression = self._build_firewall_rule(
+                self.firewall_traffic.get(),
+                self.firewall_protocol.get(),
+                self.firewall_source.get().strip(),
+                self.firewall_destination.get().strip(),
+                self.firewall_destination_port.get().strip(),
+            )
+            self._ensure_firewall_chains()
+            signature = hashlib.sha256(
+                " ".join([chain, *expression]).encode("utf-8")
+            ).hexdigest()[:16]
+            added = self._add_nft_rule_once(
+                "allow_" + chain,
+                expression,
+                f"router_settings_allow_{signature}",
+            )
+            self.firewall_status.set(
+                "Allow rule added." if added else "This allow rule already exists."
+            )
+            self.refresh_nft()
+        except (RuntimeError, ValueError) as exc:
+            self._show_message("showerror", "Invalid firewall rule", str(exc))
 
     def refresh_nft(self):
         rc, out, _ = self.run_cmd(["nft", "list", "ruleset"], show_in_cli=False)
         self.nft_text.delete("1.0", "end")
         self.nft_text.insert(
             "1.0",
-            out if rc == 0 else self._tr("Nepodařilo se načíst nftables ruleset."),
+            out if rc == 0 else "Could not load the nftables ruleset.",
         )
 
     def refresh_conntrack(self):
         rc, out, _ = self.run_cmd(["conntrack", "-L"], show_in_cli=False)
         self.ct_text.delete("1.0", "end")
         if rc == 0:
-            self.ct_text.insert("1.0", out if out.strip() else self._tr("No active connections."))
+            self.ct_text.insert("1.0", out if out.strip() else "No active connections.")
         else:
-            self.ct_text.insert("1.0", self._tr("conntrack is unavailable or permission was denied."))
+            self.ct_text.insert("1.0", "conntrack is unavailable or permission was denied.")
 
     # -------------------- 4. DHCP & DNS (dnsmasq) --------------------
 
     def _build_dhcp_dns_tab(self):
-        form = ttk.LabelFrame(self.tab_dhcp_dns, text="Konfigurace DHCP serveru a DNS (dnsmasq)", padding=8)
+        form = ttk.LabelFrame(
+            self.tab_dhcp_dns,
+            text="DHCP server and DNS configuration (dnsmasq)",
+            padding=8,
+        )
         form.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(form, text="Rozhraní:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
+        ttk.Label(form, text="Interface:").grid(row=0, column=0, padx=4, pady=4, sticky="w")
         self.dhcp_iface = ttk.Combobox(form, width=10)
         self.dhcp_iface.grid(row=0, column=1, padx=4, pady=4)
 
-        ttk.Label(form, text="DHCP od:").grid(row=0, column=2, padx=4, pady=4, sticky="w")
+        ttk.Label(form, text="DHCP start:").grid(row=0, column=2, padx=4, pady=4, sticky="w")
         self.dhcp_start = ttk.Entry(form, width=15)
         self.dhcp_start.grid(row=0, column=3, padx=4, pady=4)
         self.dhcp_start.insert(0, "10.0.0.100")
 
-        ttk.Label(form, text="DHCP do:").grid(row=0, column=4, padx=4, pady=4, sticky="w")
+        ttk.Label(form, text="DHCP end:").grid(row=0, column=4, padx=4, pady=4, sticky="w")
         self.dhcp_end = ttk.Entry(form, width=15)
         self.dhcp_end.grid(row=0, column=5, padx=4, pady=4)
         self.dhcp_end.insert(0, "10.0.0.200")
@@ -1787,24 +1886,24 @@ class RouterSettingsApp(tk.Tk):
         self.dns_upstream.grid(row=1, column=1, columnspan=2, padx=4, pady=4, sticky="w")
         self.dns_upstream.insert(0, "1.1.1.1")
 
-        ttk.Label(form, text="DHCP DNS IP (vol.):").grid(row=1, column=3, padx=4, pady=4, sticky="w")
+        ttk.Label(form, text="DHCP DNS IP (optional):").grid(row=1, column=3, padx=4, pady=4, sticky="w")
         self.dhcp_dns_opt = ttk.Entry(form, width=15)
         self.dhcp_dns_opt.grid(row=1, column=4, padx=4, pady=4)
         self.dhcp_dns_opt.insert(0, "")
 
-        ttk.Button(form, text="Generovat & aplikovat dnsmasq", command=self.apply_dnsmasq).grid(
+        ttk.Button(form, text="Generate and apply dnsmasq", command=self.apply_dnsmasq).grid(
             row=1, column=5, columnspan=3, padx=4, pady=4
         )
 
-        # Lokální záznam na routeru NEBO přesměrování domény na externí DNS server
-        ttk.Label(form, text="Lokální DNS (host=ip nebo domena@dns_ip):").grid(
+        # Enter a local record (host=ip) or forward a domain to another DNS server (domain@dns_ip).
+        ttk.Label(form, text="Local DNS (host=ip or domain@dns_ip):").grid(
             row=2, column=0, columnspan=3, padx=4, pady=4, sticky="w"
         )
         self.dns_local_rec = ttk.Entry(form, width=36)
         self.dns_local_rec.grid(row=2, column=3, columnspan=3, padx=4, pady=4, sticky="w")
         self.dns_local_rec.insert(0, "router.lab=10.0.0.1")
 
-        prev_frame = ttk.LabelFrame(self.tab_dhcp_dns, text=f"Náhled {DNSMASQ_CONF}", padding=6)
+        prev_frame = ttk.LabelFrame(self.tab_dhcp_dns, text=f"Preview {DNSMASQ_CONF}", padding=6)
         prev_frame.pack(fill="both", expand=True)
         self.dnsmasq_text = tk.Text(prev_frame, font=("DejaVu Sans Mono", 9), wrap="none")
         self.dnsmasq_text.pack(fill="both", expand=True)
@@ -1819,7 +1918,7 @@ class RouterSettingsApp(tk.Tk):
         local_rec = self.dns_local_rec.get().strip()
 
         lines = [
-            "# Vygenerováno aplikací Router Settings",
+            "# Generated by Router Settings",
             f"interface={iface}",
             "bind-interfaces",
             "domain-needed",
@@ -1835,11 +1934,11 @@ class RouterSettingsApp(tk.Tk):
 
         if local_rec:
             if "@" in local_rec:
-                # Doména řešená jiným (lokálním/interním) DNS serverem mimo router
+                # Forward this domain to a DNS server outside the router.
                 domain, dns_srv = local_rec.split("@", 1)
                 lines.append(f"server=/{domain.strip()}/{dns_srv.strip()}")
             elif "=" in local_rec:
-                # Přímý lokální záznam na routeru (IPv4 -> A, IPv6 -> AAAA)
+                # Create a local A (IPv4) or AAAA (IPv6) record on the router.
                 host, ip = local_rec.split("=", 1)
                 lines.append(f"address=/{host.strip()}/{ip.strip()}")
 
@@ -1868,7 +1967,7 @@ class RouterSettingsApp(tk.Tk):
             self.run_cmd(["pkill", "-x", "dnsmasq"])
             self.run_cmd(["dnsmasq"])
 
-    # -------------------- Export konfigurace --------------------
+    # -------------------- Configuration export --------------------
 
     def save_snapshot(self):
         os.makedirs(BACKUP_DIR, exist_ok=True)
@@ -1890,8 +1989,8 @@ class RouterSettingsApp(tk.Tk):
 
         self._show_message(
             "showinfo",
-            "Uloženo",
-            self._trf("Konfigurace uložena do {path}", path=BACKUP_DIR),
+            "Saved",
+            f"Configuration saved to {BACKUP_DIR}",
         )
 
 
@@ -1902,7 +2001,7 @@ if __name__ == "__main__":
         app = RouterSettingsApp()
     except tk.TclError as exc:
         raise SystemExit(
-            f"Nelze otevřít GUI (DISPLAY={os.environ.get('DISPLAY')}): {exc}\n"
-            "Spusťte aplikaci v grafickém/VNC sezení nebo z JWM menu."
+            f"Could not open the GUI (DISPLAY={os.environ.get('DISPLAY')}): {exc}\n"
+            "Run the application in a graphical/VNC session or from the JWM menu."
         ) from exc
     app.mainloop()
