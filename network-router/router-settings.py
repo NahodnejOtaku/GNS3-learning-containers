@@ -310,8 +310,10 @@ class RouterSettingsApp(tk.Tk):
         self.ipv4_address = tk.StringVar()
         self.ipv4_gateway = tk.StringVar()
         self.ipv4_dns = tk.StringVar()
+        ipv4_form = ttk.Frame(self.ipv4_tab)
+        ipv4_form.pack(fill="x")
         self.ipv4_entries = self._network_fields(
-            self.ipv4_tab,
+            ipv4_form,
             [
                 ("IP adresa/CIDR", self.ipv4_address),
                 ("Výchozí brána", self.ipv4_gateway),
@@ -346,8 +348,10 @@ class RouterSettingsApp(tk.Tk):
         self.ipv6_prefix = tk.StringVar(value="64")
         self.ipv6_gateway = tk.StringVar()
         self.ipv6_dns = tk.StringVar()
+        ipv6_form = ttk.Frame(self.ipv6_tab)
+        ipv6_form.pack(fill="x")
         self.ipv6_entries = self._network_fields(
-            self.ipv6_tab,
+            ipv6_form,
             [
                 ("IPv6 adresa", self.ipv6_address),
                 ("Prefix", self.ipv6_prefix),
