@@ -10,6 +10,13 @@ other network services. The containers represent computers and routers in a
 simulated network. Connect their interfaces in a GNS3 project and configure
 them from inside the containers.
 
+These containers are also used in the prebuilt student VM described in the
+[NahodnejOtaku/GNS3-learning-VM](https://github.com/NahodnejOtaku/GNS3-learning-VM).
+The VM is based on Debian 13 with XFCE and includes GNS3 and VS Code. Its GNS3
+setup includes a MikroTik CHR, templates for Linux client, server, and router
+containers from this repository, and an Internet node for ISP simulations.
+The VM repository also documents a script for setting up the simulated ISPs.
+
 ## Which image should I use?
 
 | Image | Role in a topology | What you can do with it |

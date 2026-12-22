@@ -9,6 +9,14 @@ na nich adresaci, směrování, firewall, DNS, DHCP a další síťové služby.
 Kontejnery představují počítače a routery v simulované síti; jejich rozhraní
 propojujete v projektu GNS3 a jejich konfiguraci provádíte uvnitř kontejnerů.
 
+Tyto kontejnery se používají také v předpřipravené studentské VM popsané
+v repozitáři [NahodnejOtaku/GNS3-learning-VM](https://github.com/NahodnejOtaku/GNS3-learning-VM).
+VM je založená na Debianu 13 s prostředím XFCE a obsahuje GNS3 a VS Code.
+V GNS3 jsou připravené MikroTik CHR, šablony pro linuxové klientské, serverové
+a routerové kontejnery z tohoto repozitáře a uzel Internet pro simulaci
+poskytovatelů připojení. Repozitář VM popisuje také skript pro nastavení této
+simulace ISP.
+
 ## Který obraz použít
 
 | Obraz | Role v topologii | Co v něm můžete dělat |
